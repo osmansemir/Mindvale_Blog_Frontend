@@ -76,7 +76,8 @@ A modern, feature-rich blog platform with advanced article workflow management, 
 ```
 src/
 ├── api/
-│   └── axios.js              # API client with interceptors
+│   ├── axios.js              # API client with interceptors
+│   └── errorMessage.js       # Messages for errors that screens show themselves
 ├── components/
 │   ├── admin/               # Admin-specific components
 │   ├── article/             # Article-related components
@@ -206,8 +207,8 @@ The frontend communicates with the backend API using Axios. Key features:
 
 - **Request Interceptor:** Automatically attaches JWT token
 - **Response Interceptor:** Handles common errors (401, 403, 404, 429, 500)
-- **Error Handling:** User-friendly error messages via toast notifications
-- **Rate Limiting:** Displays retry time for rate-limited requests
+- **Error Handling:** Shows failed requests as toast notifications. Screens that show a failure themselves send the request with `skipErrorToast` and get the text from `getErrorMessage()`. An expired session always shows a toast.
+- **Rate Limiting:** Shows the API's message, which says when to try again
 
 ### API Endpoints
 
