@@ -21,7 +21,9 @@ import { ArticleContext } from "../context/ArticleContext";
  * @property {Function} getAllTags - Get all unique tags from current articles
  *
  * @property {Function} getMyArticles - Fetch articles created by the logged-in author
+ * @property {Function} getUserArticles - Fetch the articles of a user by their ID
  * @property {Function} submitArticleForReview - Submit an article for review (author action)
+ * @property {Function} withdrawChanges - Withdraw changes to a published article that wait for review (author action)
  * @property {Function} getPendingArticles - Fetch the review queue as `{ items, totalItems }` (admin only)
  * @property {Function} approveArticle - Approve the reviewed `revision` of an article (admin only)
  * @property {Function} rejectArticle - Reject the reviewed `revision` of an article (admin only)
