@@ -1,8 +1,8 @@
-import { screen } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { screen, waitFor, within } from "@testing-library/react";
+import { delay, http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
-import { renderApp } from "./support/app";
-import { makeArticle } from "./support/data";
+import { renderApp, signInAs } from "./support/app";
+import { listResponse, makeArticle, makeListArticle } from "./support/data";
 import { apiError, apiUrl, server } from "./support/server";
 
 /** Serves these articles by slug */
@@ -84,3 +84,46 @@ test.each([
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   },
 );
+
+/** Answers list requests for these tags only, as the API does for any of them */
+const serveArticlesTagged = (tags, articles) =>
+  server.use(
+    http.get(apiUrl("/articles"), ({ request }) =>
+      HttpResponse.json(
+        listResponse(
+          new URL(request.url).searchParams.get("tags") === tags
+            ? articles
+            : [],
+        ),
+      ),
+    ),
+  );
+
+const listArticle = (id, title, tags) =>
+  makeListArticle({
+    _id: `507f1f77bcf86cd7994390${id}`,
+    title,
+    slug: title.toLowerCase().replaceAll(" ", "-"),
+    tags,
+  });
+
+test("shows related articles, the ones with most shared tags first", async () => {
+  serveArticle(makeArticle({ tags: ["nodejs", "javascript"] }));
+  serveArticlesTagged("nodejs,javascript", [
+    listArticle("21", "Closures", ["javascript"]),
+    makeListArticle(),
+    listArticle("22", "Streams", ["javascript", "nodejs"]),
+    listArticle("23", "Clusters", ["nodejs", "servers"]),
+  ]);
+
+  renderApp("/articles/getting-started-with-nodejs");
+
+  const heading = await screen.findByRole("heading", {
+    name: "Related Articles",
+  });
+  expect(
+    within(heading.parentElement)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual(["Streams", "Closures", "Clusters"]);
+});
