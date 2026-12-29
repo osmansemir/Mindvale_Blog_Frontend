@@ -6,6 +6,7 @@ import {
   ItemTitle,
 } from "../ui/item";
 import { Link } from "react-router-dom";
+import PublishedInfo from "./PublishedInfo";
 
 function ArticleCard({ article }) {
   return (
@@ -15,6 +16,7 @@ function ArticleCard({ article }) {
           <Link to={`/articles/${article.slug}`}>{article.title}</Link>
         </ItemTitle>
         <ItemDescription>{article.description}</ItemDescription>
+        <PublishedInfo article={article} className="mt-2" />
       </ItemHeader>
       <ItemFooter>
         <Link to={`/articles/${article.slug}`}>Read more</Link>

@@ -106,7 +106,10 @@ function NewArticleView({ article }) {
         </div>
       </header>
       <div className="border-t pt-6">
-        <MarkdownDisplay markdown={article.markdown} />
+        <MarkdownDisplay
+          markdown={article.markdown}
+          language={article.language}
+        />
       </div>
     </>
   );

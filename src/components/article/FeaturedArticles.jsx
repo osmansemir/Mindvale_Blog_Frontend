@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Star, Calendar, ArrowRight } from "lucide-react";
+import { Star, ArrowRight } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -11,6 +11,7 @@ import {
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import api from "../../api/axios";
+import PublishedInfo from "./PublishedInfo";
 
 /**
  * FeaturedArticles - Display featured articles in a hero section
@@ -65,14 +66,6 @@ export default function FeaturedArticles() {
   //   return null; // Don't show section if no featured articles
   // }
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  };
-
   return (
     <div className="mb-12">
       {/* Header */}
@@ -118,10 +111,7 @@ export default function FeaturedArticles() {
 
               {/* Metadata */}
               <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
-                <div className="flex items-center gap-1">
-                  <Calendar className="h-4 w-4" />
-                  <span>{formatDate(article.createdAt)}</span>
-                </div>
+                <PublishedInfo article={article} />
                 {article.author && (
                   <span className="font-medium">{article.author.name}</span>
                 )}

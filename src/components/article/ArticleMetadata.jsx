@@ -1,4 +1,4 @@
-import { Calendar, Clock, User, CheckCircle, XCircle } from "lucide-react";
+import { BookOpen, Calendar, Clock, User, CheckCircle, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -35,13 +35,25 @@ export default function ArticleMetadata({ article }) {
   return (
     <div className="border-t border-b py-4 my-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-        {/* Creation Date */}
+        {/* Publish Date */}
         <div className="flex items-center gap-2 text-muted-foreground">
           <Calendar className="h-4 w-4" />
           <div>
-            <span className="font-medium text-foreground">Published: </span>
-            {formatDate(article.createdAt)}
+            {article.publishedAt ? (
+              <>
+                <span className="font-medium text-foreground">Published: </span>
+                {formatDate(article.publishedAt)}
+              </>
+            ) : (
+              "Not published"
+            )}
           </div>
+        </div>
+
+        {/* Reading Time */}
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <BookOpen className="h-4 w-4" />
+          <div>{article.readingMinutes} min read</div>
         </div>
 
         {/* Last Updated */}
@@ -79,7 +91,7 @@ export default function ArticleMetadata({ article }) {
                 {article.status === "approved" ? "Approved" : "Rejected"}:{" "}
               </span>
               {formatDateTime(article.reviewedAt)}
-              {article.reviewedBy && ` by ${article.reviewedBy.name}`}
+              {article.reviewedBy?.name && ` by ${article.reviewedBy.name}`}
             </div>
           </div>
         )}

@@ -194,3 +194,86 @@ test("goes back to the first page when the filters change", async () => {
 
   await expectArticles(cssArticle);
 });
+
+/** Answers list requests sorted by a date, as the API does */
+const serveSorted = (articles) =>
+  serveArticles((query) => {
+    const field = query.get("sortBy");
+    const direction = query.get("order") === "asc" ? 1 : -1;
+    return listResponse(
+      articles.toSorted((a, b) => direction * a[field].localeCompare(b[field])),
+    );
+  });
+
+// Started first, but published last
+const longDraftedArticle = makeListArticle({
+  title: "Worth the Wait",
+  slug: "worth-the-wait",
+  createdAt: "2025-01-05T10:00:00.000Z",
+  publishedAt: "2025-11-20T12:00:00.000Z",
+});
+const quickArticle = {
+  ...cssArticle,
+  createdAt: "2025-06-01T10:00:00.000Z",
+  publishedAt: "2025-06-02T12:00:00.000Z",
+};
+
+test("sorts by publish date, newest first unless the reader changes it", async () => {
+  serveSorted([quickArticle, longDraftedArticle]);
+  const user = renderApp("/");
+  await expectArticles(longDraftedArticle, quickArticle);
+  expect(screen.getByRole("combobox")).toHaveTextContent("Newest First");
+
+  await user.click(screen.getByRole("combobox"));
+  await user.click(await screen.findByRole("option", { name: "Oldest First" }));
+
+  await expectArticles(quickArticle, longDraftedArticle);
+});
+
+test.each([
+  { status: "Draft", sortBy: "createdAt" },
+  { status: "Pending Review", sortBy: "createdAt" },
+  { status: "Rejected", sortBy: "createdAt" },
+  { status: "Approved", sortBy: "publishedAt" },
+])(
+  "sorts by $sortBy when an admin filters by $status",
+  async ({ status, sortBy }) => {
+    signInAs("admin");
+    serveArticles((query) =>
+      listResponse(
+        query.has("status") &&
+          query.get("sortBy") === sortBy &&
+          query.get("order") === "desc"
+          ? [cssArticle]
+          : [nodeArticle],
+      ),
+    );
+    const user = renderApp("/");
+    await expectArticles(nodeArticle);
+
+    await user.click(screen.getByRole("button", { name: /filters/i }));
+    await user.click(await screen.findByRole("combobox", { name: "Status" }));
+    await user.click(await screen.findByRole("option", { name: status }));
+
+    await expectArticles(cssArticle);
+  },
+);
+
+test("shows when each article was published and how long it takes to read", async () => {
+  signInAs("admin");
+  serveArticles(() =>
+    listResponse([
+      { ...longDraftedArticle, readingMinutes: 12 },
+      { ...quickArticle, readingMinutes: 1, publishedAt: null },
+    ]),
+  );
+
+  renderApp("/");
+
+  expect(await screen.findByText("Nov 20, 2025")).toBeInTheDocument();
+  expect(screen.getByText("12 min read")).toBeInTheDocument();
+  expect(screen.getByText("Not published")).toBeInTheDocument();
+  expect(screen.getByText("1 min read")).toBeInTheDocument();
+  // The dates their drafts were started
+  expect(screen.queryByText(/Jan 5, 2025|Jun 1, 2025/)).not.toBeInTheDocument();
+});
