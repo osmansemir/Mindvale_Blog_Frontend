@@ -8,8 +8,8 @@ import { ArticleContext } from "../context/ArticleContext";
  * @property {Array} articles - List of all fetched articles
  * @property {boolean} loading - Whether articles are currently being fetched
  *
- * @property {Function} addArticle - Add a new article
- * @property {Function} updateArticle - Update an existing article
+ * @property {Function} addArticle - Add a new article, returns it
+ * @property {Function} updateArticle - Update an existing article, returns `{ status, article }` of the response
  * @property {Function} deleteArticle - Delete an article by ID
  *
  * @property {Function} getArticleBySlug - Fetch a single article by its slug, with its full text
@@ -22,9 +22,9 @@ import { ArticleContext } from "../context/ArticleContext";
  *
  * @property {Function} getMyArticles - Fetch articles created by the logged-in author
  * @property {Function} submitArticleForReview - Submit an article for review (author action)
- * @property {Function} getPendingArticles - Fetch all pending articles (admin only)
- * @property {Function} approveArticle - Approve an article (admin only)
- * @property {Function} rejectArticle - Reject an article (admin only)
+ * @property {Function} getPendingArticles - Fetch the review queue as `{ items, totalItems }` (admin only)
+ * @property {Function} approveArticle - Approve the reviewed `revision` of an article (admin only)
+ * @property {Function} rejectArticle - Reject the reviewed `revision` of an article (admin only)
  *
  * @property {Function} fetchArticles - Fetch articles from the backend using filters
  *

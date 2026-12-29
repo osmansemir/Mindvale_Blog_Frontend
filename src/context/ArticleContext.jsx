@@ -114,32 +114,38 @@ export function ArticleProvider({ children }) {
   // ➕ Add a new article
   const addArticle = async (newArticle) => {
     try {
-      const res = await api.post("/articles/", newArticle);
-      setArticles([...articles, res.data]);
+      const res = await api.post("/articles", newArticle);
+      setArticles((current) => [...current, res.data]);
+      return res.data;
     } catch (error) {
       console.error("Failed to add article:", error);
+      throw error;
     }
   };
 
   // 🔄 Update existing article
+  // The status tells the results apart: 200 is saved, 202 waits for review
   const updateArticle = async (id, updatedData) => {
     try {
-      const res = await api.put(`/articles/edit/${id}`, updatedData);
-      setArticles(
-        articles.map((article) => (article._id === id ? res.data : article)),
+      const res = await api.put(`/articles/${id}`, updatedData);
+      setArticles((current) =>
+        current.map((article) => (article._id === id ? res.data : article)),
       );
+      return { status: res.status, article: res.data };
     } catch (error) {
       console.error("Failed to update article:", error);
+      throw error;
     }
   };
 
   // ❌ Delete article
   const deleteArticle = async (id) => {
     try {
-      await api.delete(`/articles/delete/${id}`);
-      setArticles(articles.filter((article) => article._id !== id));
+      await api.delete(`/articles/${id}`);
+      setArticles((current) => current.filter((article) => article._id !== id));
     } catch (error) {
       console.error("Failed to delete article:", error);
+      throw error;
     }
   };
 
@@ -159,6 +165,7 @@ export function ArticleProvider({ children }) {
       return data;
     } catch (error) {
       console.error("Article fetch failed", error);
+      throw error;
     }
   };
 
@@ -231,6 +238,12 @@ export function ArticleProvider({ children }) {
     }
   };
 
+  // 👤 Get a user's articles, up to the API's maximum of 100
+  const getUserArticles = async (userId) => {
+    const res = await api.get(`/articles/user/${userId}?limit=100`);
+    return res.data.data;
+  };
+
   // 📤 Submit article for review
   const submitArticleForReview = async (id) => {
     try {
@@ -250,22 +263,22 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // 📋 Get pending articles (for admins)
+  // 📋 Get new articles and changes waiting for review (for admins)
   const getPendingArticles = async () => {
     try {
-      const res = await api.get("/articles/admin/pending");
-      const articlesData = res.data.data || res.data;
-      return Array.isArray(articlesData) ? articlesData : [];
+      const res = await api.get("/articles/admin/pending?limit=100");
+      const { data, pagination } = res.data;
+      return { items: data, totalItems: pagination.totalItems };
     } catch (error) {
       console.error("Failed to fetch pending articles:", error);
       throw error;
     }
   };
 
-  // ✅ Approve article (admin only)
-  const approveArticle = async (id) => {
+  // ✅ Approve the reviewed version of an article (admin only)
+  const approveArticle = async (id, revision) => {
     try {
-      const res = await api.post(`/articles/${id}/approve`);
+      const res = await api.post(`/articles/${id}/approve`, { revision });
       // Update local state
       setArticles(
         articles.map((article) =>
@@ -279,10 +292,13 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // ❌ Reject article (admin only)
-  const rejectArticle = async (id, reason) => {
+  // ❌ Reject the reviewed version of an article (admin only)
+  const rejectArticle = async (id, reason, revision) => {
     try {
-      const res = await api.post(`/articles/${id}/reject`, { reason });
+      const res = await api.post(`/articles/${id}/reject`, {
+        reason,
+        revision,
+      });
       // Update local state
       setArticles(
         articles.map((article) =>
@@ -342,6 +358,7 @@ export function ArticleProvider({ children }) {
     searchArticles,
     // Workflow functions
     getMyArticles,
+    getUserArticles,
     submitArticleForReview,
     getPendingArticles,
     approveArticle,

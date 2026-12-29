@@ -19,6 +19,7 @@ import {
 import { Field, FieldLabel, FieldDescription, FieldError } from "../ui/field";
 import { UserCog, Loader2, Shield } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import { getErrorMessage } from "../../api/errorMessage";
 
 /**
  * RoleAssignmentDialog - Dialog to change user roles (Admin only)
@@ -60,7 +61,7 @@ export default function RoleAssignmentDialog({ user, onSuccess }) {
     }
 
     // Prevent changing own role
-    if (user._id === currentUser?.id) {
+    if (user._id === currentUser?._id) {
       setError("You cannot change your own role");
       return;
     }
@@ -81,10 +82,7 @@ export default function RoleAssignmentDialog({ user, onSuccess }) {
       }
     } catch (error) {
       console.error("Failed to update role:", error);
-      setError(
-        error.response?.data?.message ||
-          "Failed to update role. You may have hit the rate limit (3 per hour)."
-      );
+      setError(getErrorMessage(error, "Failed to update role."));
     } finally {
       setIsLoading(false);
     }

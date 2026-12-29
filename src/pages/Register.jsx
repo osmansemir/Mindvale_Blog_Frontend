@@ -22,6 +22,10 @@ import {
 } from "../components/ui/field";
 import { Loader2 } from "lucide-react";
 
+// The API's password rules. The maximum counts bytes, not characters.
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_BYTES = 72;
+
 // Validation schema
 const registerSchema = z
   .object({
@@ -32,9 +36,17 @@ const registerSchema = z
     email: z.email("Invalid email format").min(1, "Email is required"),
     password: z
       .string()
-      .min(6, "Password must be at least 6 characters")
-      .max(100, "Password must not exceed 100 characters"),
-    confirmPassword: z.string().min(6, "Please confirm your password"),
+      .min(MIN_PASSWORD_LENGTH, {
+        error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+        abort: true,
+      })
+      .refine(
+        (password) =>
+          new TextEncoder().encode(password).length <= MAX_PASSWORD_BYTES,
+        `Password must not exceed ${MAX_PASSWORD_BYTES} bytes`,
+      )
+      .regex(/\S/, "Password must not be made only of spaces"),
+    confirmPassword: z.string().min(1, "Please confirm your password"),
     role: z.enum(["user", "author"], {
       required_error: "Please select a role",
     }),
@@ -70,7 +82,7 @@ export default function Register() {
     if (!pwd) return { strength: 0, text: "", color: "" };
 
     let strength = 0;
-    if (pwd.length >= 6) strength++;
+    if (pwd.length >= MIN_PASSWORD_LENGTH) strength++;
     if (pwd.length >= 10) strength++;
     if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) strength++;
     if (/\d/.test(pwd)) strength++;
@@ -172,10 +184,16 @@ export default function Register() {
                 type="password"
                 placeholder="••••••••"
                 {...register("password")}
+                aria-describedby="password-rules"
                 disabled={isLoading}
                 className={errors.password ? "border-red-500" : ""}
               />
-              {password && !errors.password && (
+              <FieldDescription id="password-rules">
+                At least {MIN_PASSWORD_LENGTH} characters, not only spaces, and
+                at most {MAX_PASSWORD_BYTES} bytes. Accented letters and emoji
+                take more than one byte.
+              </FieldDescription>
+              {password.length >= MIN_PASSWORD_LENGTH && !errors.password && (
                 <FieldDescription>
                   Password strength:{" "}
                   <span className={passwordStrength.color}>

@@ -30,7 +30,7 @@ export default function UsersList() {
   }, []);
 
   const handleDelete = async (userId) => {
-    if (userId === currentUser?.id) {
+    if (userId === currentUser?._id) {
       alert("You cannot delete your own account");
       return;
     }
@@ -45,7 +45,6 @@ export default function UsersList() {
       fetchUsers();
     } catch (error) {
       console.error("Failed to delete user:", error);
-      alert(error.response?.data?.message || "Failed to delete user");
     }
   };
 
@@ -114,7 +113,7 @@ export default function UsersList() {
                 <div className="flex-1">
                   <CardTitle className="text-lg flex items-center gap-2">
                     {user.name}
-                    {user._id === currentUser?.id && (
+                    {user._id === currentUser?._id && (
                       <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-md">
                         You
                       </span>
@@ -150,10 +149,11 @@ export default function UsersList() {
                     </Link>
                   </Button>
 
-                  {user._id !== currentUser?.id && (
+                  {user._id !== currentUser?._id && (
                     <Button
                       variant="destructive"
                       size="sm"
+                      aria-label={`Delete ${user.name}`}
                       onClick={() => handleDelete(user._id)}
                     >
                       <Trash2 className="h-4 w-4" />
