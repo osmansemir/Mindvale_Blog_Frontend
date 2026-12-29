@@ -57,7 +57,7 @@ export default function UserDetail() {
   }, [id]);
 
   const handleDelete = async () => {
-    if (user._id === currentUser?.id) {
+    if (user._id === currentUser?._id) {
       alert("You cannot delete your own account");
       return;
     }
@@ -130,7 +130,7 @@ export default function UserDetail() {
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to Users
         </Button>
-        {user._id !== currentUser?.id && (
+        {user._id !== currentUser?._id && (
           <div className="flex gap-2">
             <RoleAssignmentDialog
               user={user}
@@ -152,7 +152,7 @@ export default function UserDetail() {
               <CardTitle className="text-2xl flex items-center gap-2">
                 <User className="h-6 w-6" />
                 {user.name}
-                {user._id === currentUser?.id && (
+                {user._id === currentUser?._id && (
                   <span className="text-sm bg-primary/10 text-primary px-3 py-1 rounded-md">
                     You
                   </span>

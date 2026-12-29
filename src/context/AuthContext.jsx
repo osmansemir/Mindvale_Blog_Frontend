@@ -4,6 +4,12 @@ import api from "../api/axios";
 //eslint-disable-next-line
 export const AuthContext = createContext();
 
+/**
+ * The signed-in user always has an `_id`, like every other user and author.
+ * Only the login response calls it `id`.
+ */
+const toAccount = ({ id, _id = id, ...account }) => ({ _id, ...account });
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => localStorage.getItem("token"));
@@ -44,7 +50,7 @@ export function AuthProvider({ children }) {
       // ✅ Verify token with server
       const res = await api.get("/auth/me"); // must exist in your backend
 
-      setUser(res.data.user);
+      setUser(toAccount(res.data.user));
       setToken(storedToken);
       setIsAuthenticated(true);
     } catch (error) {
@@ -68,7 +74,8 @@ export function AuthProvider({ children }) {
         password,
       });
 
-      const { token: newToken, user: userData } = response.data;
+      const { token: newToken } = response.data;
+      const userData = toAccount(response.data.user);
 
       setToken(newToken);
       setUser(userData);

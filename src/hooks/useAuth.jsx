@@ -4,7 +4,7 @@ import { AuthContext } from "../context/AuthContext";
 /**
  * Custom hook to access authentication context
  * @returns {Object} Auth context value
- * @property {Object|null} user - Current authenticated user
+ * @property {Object|null} user - Current authenticated user, with its ID as `_id`
  * @property {string|null} token - JWT token
  * @property {boolean} loading - Loading state during auth check
  * @property {boolean} isAuthenticated - Whether user is authenticated

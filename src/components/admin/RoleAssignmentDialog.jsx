@@ -60,7 +60,7 @@ export default function RoleAssignmentDialog({ user, onSuccess }) {
     }
 
     // Prevent changing own role
-    if (user._id === currentUser?.id) {
+    if (user._id === currentUser?._id) {
       setError("You cannot change your own role");
       return;
     }
