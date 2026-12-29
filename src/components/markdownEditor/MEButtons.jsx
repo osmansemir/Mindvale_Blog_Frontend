@@ -16,9 +16,13 @@ function MEButtons({ className }) {
         title="Are you sure you want to discard your changes?"
         description="All changes will be lost if you leave this page."
       >
-        <Button variant="destructive">Discard</Button>
+        <Button variant="destructive" disabled={isSubmitting}>
+          Discard
+        </Button>
       </ConfirmActionDialog>
-      <Button type="submit">{isSubmitting ? "Saving..." : "Save"}</Button>
+      <Button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? "Saving..." : "Save"}
+      </Button>
     </ButtonGroup>
   );
 }
