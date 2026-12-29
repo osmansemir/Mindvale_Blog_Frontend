@@ -75,6 +75,10 @@ export default function SubmitReviewButton({ articleId, status, onSuccess }) {
               <li>You won't be able to edit it until reviewed</li>
               <li>An admin will approve or request changes</li>
               <li>You'll receive feedback if changes are needed</li>
+              <li>
+                You can still edit it once it's published. Those changes are
+                reviewed too, while the original stays online
+              </li>
             </ul>
             <p className="pt-2 font-medium">
               Make sure your article is ready for review!

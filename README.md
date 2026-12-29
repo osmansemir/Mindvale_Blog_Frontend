@@ -198,6 +198,8 @@ The tests in `tests/` use Vitest, Testing Library and MSW. They open the whole a
             └──────────┘
 ```
 
+Published articles can be edited too. An author's changes wait for review while the original stays online. An admin's changes go online at once.
+
 ## 🔌 API Integration
 
 The frontend communicates with the backend API using Axios. Key features:
