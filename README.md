@@ -130,10 +130,10 @@ src/
    ```
 
 3. **Configure environment:**
-   Create a `.env` file in the root directory:
-   ```env
-   VITE_API_BASE_URL=http://localhost:5000/api
+   ```bash
+   cp .env.example .env
    ```
+   `VITE_API_BASE_URL` is the address of the backend API. Without it, the app uses the live API, which refuses requests from `localhost`. Git ignores local `.env` files.
 
 4. **Run the development server:**
    ```bash
