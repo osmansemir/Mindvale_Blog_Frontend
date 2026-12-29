@@ -231,16 +231,14 @@ export default function MyArticles() {
 
                   {/* Actions */}
                   <div className="flex flex-wrap gap-2 pt-2">
-                    {/* View Button */}
-                    {(article.status === "approved" ||
-                      article.status === "pending") && (
-                      <Button asChild variant="outline" size="sm">
-                        <Link to={`/articles/${article.slug}`}>
-                          <FileText className="mr-2 h-4 w-4" />
-                          View
-                        </Link>
-                      </Button>
-                    )}
+                    {/* View Button. Only the author and admins can open an
+                        article that isn't published. */}
+                    <Button asChild variant="outline" size="sm">
+                      <Link to={`/articles/${article.slug}`}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        View
+                      </Link>
+                    </Button>
 
                     {/* Edit Button */}
                     {article.status !== "pending" && (

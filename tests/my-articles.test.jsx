@@ -84,3 +84,21 @@ test("keeps an article that couldn't be deleted, and says why", async () => {
   expect(screen.getByText("Unfinished Thoughts")).toBeInTheDocument();
   expect(deletedIds).toEqual([draft._id]);
 });
+
+test.each(["draft", "pending", "approved", "rejected"])(
+  "offers to view an article with the status %s",
+  async (status) => {
+    server.use(
+      http.get(apiUrl("/articles/my/articles"), () =>
+        HttpResponse.json(listResponse([{ ...draft, status }])),
+      ),
+    );
+    signInAs("author");
+    renderApp("/articles/my-articles");
+
+    expect(await screen.findByRole("link", { name: "View" })).toHaveAttribute(
+      "href",
+      "/articles/unfinished-thoughts",
+    );
+  },
+);
