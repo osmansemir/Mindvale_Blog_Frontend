@@ -171,3 +171,26 @@ test("moves through the pages", async () => {
   await expectArticles(cssArticle);
   expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
 });
+
+test("goes back to the first page when the filters change", async () => {
+  serveArticles((query) => {
+    const page = Number(query.get("page"));
+    if (query.get("search") === "grid") {
+      return listResponse(page === 1 ? [cssArticle] : [], {
+        page,
+        totalItems: 1,
+      });
+    }
+    return listResponse([nodeArticle], { page, totalItems: 11 });
+  });
+  const user = renderApp("/");
+  await expectArticles(nodeArticle);
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled(),
+  );
+
+  await user.type(screen.getByPlaceholderText(/search articles/i), "grid");
+
+  await expectArticles(cssArticle);
+});
