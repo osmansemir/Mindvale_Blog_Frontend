@@ -236,12 +236,12 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // 📋 Get pending articles (for admins)
+  // 📋 Get new articles and changes waiting for review (for admins)
   const getPendingArticles = async () => {
     try {
-      const res = await api.get("/articles/admin/pending");
-      const articlesData = res.data.data || res.data;
-      return Array.isArray(articlesData) ? articlesData : [];
+      const res = await api.get("/articles/admin/pending?limit=100");
+      const { data, pagination } = res.data;
+      return { items: data, totalItems: pagination.totalItems };
     } catch (error) {
       console.error("Failed to fetch pending articles:", error);
       throw error;
