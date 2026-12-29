@@ -22,9 +22,9 @@ import { ArticleContext } from "../context/ArticleContext";
  *
  * @property {Function} getMyArticles - Fetch articles created by the logged-in author
  * @property {Function} submitArticleForReview - Submit an article for review (author action)
- * @property {Function} getPendingArticles - Fetch all pending articles (admin only)
- * @property {Function} approveArticle - Approve an article (admin only)
- * @property {Function} rejectArticle - Reject an article (admin only)
+ * @property {Function} getPendingArticles - Fetch the review queue as `{ items, totalItems }` (admin only)
+ * @property {Function} approveArticle - Approve the reviewed `revision` of an article (admin only)
+ * @property {Function} rejectArticle - Reject the reviewed `revision` of an article (admin only)
  *
  * @property {Function} fetchArticles - Fetch articles from the backend using filters
  *

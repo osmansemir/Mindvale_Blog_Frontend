@@ -1,24 +1,34 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useArticles } from "../hooks/useArticles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
-import StatusBadge from "../components/article/StatusBadge";
-import ApproveButton from "../components/admin/ApproveButton";
-import RejectDialog from "../components/admin/RejectDialog";
-import { FileText, User, Calendar, Eye } from "lucide-react";
+import { Badge } from "../components/ui/badge";
+import ReviewItem from "../components/admin/ReviewItem";
+import { CircleAlert, Eye, FileText, User, Calendar } from "lucide-react";
+
+const REVIEW_TYPE_LABELS = { new: "New article", changes: "Change" };
+
+/** Waiting changes have their own submission date */
+const getSubmittedAt = (item) =>
+  item.pendingChanges?.submittedAt ?? item.submittedAt;
+
+/** Changes to published articles have no review view yet, see ReviewItem */
+const isReviewable = (item) => item.reviewType === "new";
 
 export default function AdminReviewQueue() {
   const { getPendingArticles } = useArticles();
-  const [articles, setArticles] = useState([]);
+  const [queue, setQueue] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openId = searchParams.get("article");
 
   const fetchPendingArticles = async () => {
     setLoading(true);
     try {
-      const data = await getPendingArticles();
-      setArticles(data);
+      setQueue(await getPendingArticles());
     } catch (error) {
+      setQueue(null);
       console.error("Failed to fetch pending articles:", error);
     } finally {
       setLoading(false);
@@ -29,21 +39,51 @@ export default function AdminReviewQueue() {
     fetchPendingArticles();
   }, []);
 
-  const handleReviewAction = () => {
-    // Refresh the list after approve/reject
-    fetchPendingArticles();
-  };
-
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center space-y-4">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="text-muted-foreground">Loading pending articles...</p>
+            <p className="text-muted-foreground">Loading the review queue...</p>
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (!queue) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+            <CircleAlert className="h-16 w-16 text-muted-foreground mb-4" />
+            <h1 className="text-lg font-semibold mb-4">
+              The review queue couldn't be loaded
+            </h1>
+            <Button onClick={fetchPendingArticles}>Try again</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const { items, totalItems } = queue;
+  const openItem = items.find((item) => item._id === openId);
+
+  // Rendered only once the queue has loaded, so that the text it loads is
+  // never older than the item's revision
+  if (openItem && isReviewable(openItem)) {
+    return (
+      <ReviewItem
+        key={openItem._id}
+        item={openItem}
+        onDecided={() => {
+          setSearchParams({}, { replace: true });
+          fetchPendingArticles();
+        }}
+        onReload={fetchPendingArticles}
+      />
     );
   }
 
@@ -53,31 +93,54 @@ export default function AdminReviewQueue() {
       <div>
         <h1 className="text-3xl font-bold">Review Queue</h1>
         <p className="text-muted-foreground">
-          Articles waiting for your review ({articles.length} pending)
+          New articles and changes to published ones ({totalItems} waiting)
         </p>
       </div>
 
+      {openId && !openItem && (
+        <p role="status" className="rounded-md border bg-muted/50 p-3 text-sm">
+          The article you opened isn't in the queue. It may have been reviewed
+          already.
+        </p>
+      )}
+
       {/* Articles List */}
-      {articles.length === 0 ? (
+      {items.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <FileText className="h-16 w-16 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No pending articles</h3>
+            <h3 className="text-lg font-semibold mb-2">Nothing to review</h3>
             <p className="text-muted-foreground text-center">
-              All articles have been reviewed. Check back later for new submissions.
+              Everything has been reviewed. Check back later for new submissions.
             </p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-4">
-          {articles.map((article) => (
-            <Card key={article._id} className="border-l-4 border-l-yellow-500">
+          {items.map((article) => (
+            <Card
+              key={article._id}
+              role="article"
+              aria-labelledby={`title-${article._id}`}
+              className="border-l-4 border-l-yellow-500"
+            >
               <CardHeader>
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <CardTitle className="text-xl">{article.title}</CardTitle>
-                      <StatusBadge status={article.status} />
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <CardTitle
+                        id={`title-${article._id}`}
+                        className="text-xl"
+                      >
+                        {article.title}
+                      </CardTitle>
+                      <Badge
+                        variant={
+                          article.reviewType === "new" ? "primary" : "outline"
+                        }
+                      >
+                        {REVIEW_TYPE_LABELS[article.reviewType]}
+                      </Badge>
                     </div>
                     <CardDescription className="text-base">
                       {article.description}
@@ -118,8 +181,8 @@ export default function AdminReviewQueue() {
                       <div>
                         <p className="font-medium text-foreground">Submitted</p>
                         <p className="text-xs">
-                          {article.submittedAt
-                            ? new Date(article.submittedAt).toLocaleDateString("en-US", {
+                          {getSubmittedAt(article)
+                            ? new Date(getSubmittedAt(article)).toLocaleDateString("en-US", {
                                 year: "numeric",
                                 month: "short",
                                 day: "numeric",
@@ -147,37 +210,19 @@ export default function AdminReviewQueue() {
                     </div>
                   </div>
 
-                  {/* Article Preview */}
-                  <div className="p-3 bg-muted/50 rounded-md">
-                    <p className="text-sm text-muted-foreground line-clamp-3">
-                      {article.markdown?.substring(0, 200)}...
-                    </p>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="flex gap-2 pt-2">
-                    {/* View Full Article */}
-                    <Button asChild variant="outline" size="sm">
-                      <Link to={`/articles/${article.slug}`}>
+                  {/* Decisions are only offered in the opened item */}
+                  {isReviewable(article) ? (
+                    <Button asChild size="sm">
+                      <Link to={`?article=${article._id}`}>
                         <Eye className="mr-2 h-4 w-4" />
-                        Preview
+                        Review
                       </Link>
                     </Button>
-
-                    {/* Approve Button */}
-                    <ApproveButton
-                      articleId={article._id}
-                      articleTitle={article.title}
-                      onSuccess={handleReviewAction}
-                    />
-
-                    {/* Reject Dialog */}
-                    <RejectDialog
-                      articleId={article._id}
-                      articleTitle={article.title}
-                      onSuccess={handleReviewAction}
-                    />
-                  </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Changes to published articles can't be reviewed here yet.
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </Card>

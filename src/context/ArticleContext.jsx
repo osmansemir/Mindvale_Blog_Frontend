@@ -258,22 +258,22 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // 📋 Get pending articles (for admins)
+  // 📋 Get new articles and changes waiting for review (for admins)
   const getPendingArticles = async () => {
     try {
-      const res = await api.get("/articles/admin/pending");
-      const articlesData = res.data.data || res.data;
-      return Array.isArray(articlesData) ? articlesData : [];
+      const res = await api.get("/articles/admin/pending?limit=100");
+      const { data, pagination } = res.data;
+      return { items: data, totalItems: pagination.totalItems };
     } catch (error) {
       console.error("Failed to fetch pending articles:", error);
       throw error;
     }
   };
 
-  // ✅ Approve article (admin only)
-  const approveArticle = async (id) => {
+  // ✅ Approve the reviewed version of an article (admin only)
+  const approveArticle = async (id, revision) => {
     try {
-      const res = await api.post(`/articles/${id}/approve`);
+      const res = await api.post(`/articles/${id}/approve`, { revision });
       // Update local state
       setArticles(
         articles.map((article) =>
@@ -287,10 +287,13 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // ❌ Reject article (admin only)
-  const rejectArticle = async (id, reason) => {
+  // ❌ Reject the reviewed version of an article (admin only)
+  const rejectArticle = async (id, reason, revision) => {
     try {
-      const res = await api.post(`/articles/${id}/reject`, { reason });
+      const res = await api.post(`/articles/${id}/reject`, {
+        reason,
+        revision,
+      });
       // Update local state
       setArticles(
         articles.map((article) =>
