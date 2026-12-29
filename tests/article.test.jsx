@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { delay, http, HttpResponse } from "msw";
-import { expect, test } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { expect, test, vi } from "vitest";
 import { renderApp, signInAs } from "./support/app";
 import { listResponse, makeArticle, makeListArticle } from "./support/data";
 import { apiError, apiUrl, server } from "./support/server";
@@ -127,3 +127,104 @@ test("shows related articles, the ones with most shared tags first", async () =>
       .map((link) => link.textContent),
   ).toEqual(["Streams", "Closures", "Clusters"]);
 });
+
+test.each([
+  ["the API reports a problem", () => apiError(500, "Internal server error")],
+  ["the connection is lost", () => HttpResponse.error()],
+])("leaves out related articles when %s", async (_, respond) => {
+  const requested = vi.fn(respond);
+  serveArticle(makeArticle());
+  server.use(
+    http.get(apiUrl("/articles"), ({ request }) =>
+      new URL(request.url).searchParams.has("tags")
+        ? requested()
+        : HttpResponse.json(listResponse([])),
+    ),
+  );
+
+  renderApp("/articles/getting-started-with-nodejs");
+
+  await waitFor(() => expect(requested).toHaveBeenCalled());
+  // Let the app handle the failure
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(
+    screen.getByText("Node.js runs JavaScript on the server."),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Related Articles" }),
+  ).not.toBeInTheDocument();
+  expect(document.querySelector("[data-sonner-toast]")).toBeNull();
+});
+
+test("keeps the open article when the one before it answers late", async () => {
+  const streams = listArticle("22", "Streams", ["nodejs"]);
+  serveArticle(makeArticle({ tags: ["nodejs"] }));
+  serveArticlesTagged("nodejs", [streams]);
+  let answerStreams;
+  const streamsAnswer = new Promise((resolve) => (answerStreams = resolve));
+  const streamsSent = vi.fn();
+  server.use(
+    http.get(apiUrl("/articles/streams"), async () => {
+      await streamsAnswer;
+      streamsSent();
+      return HttpResponse.json({ ...streams, markdown: "Data in pieces." });
+    }),
+  );
+  const user = renderApp("/articles/getting-started-with-nodejs");
+
+  await user.click(await screen.findByRole("link", { name: "Streams" }));
+  expect(await screen.findByText("Loading article...")).toBeInTheDocument();
+  expect(
+    screen.queryByText("Node.js runs JavaScript on the server."),
+  ).not.toBeInTheDocument();
+  act(() => window.history.back());
+  await screen.findByText("Node.js runs JavaScript on the server.");
+  answerStreams();
+  await waitFor(() => expect(streamsSent).toHaveBeenCalled());
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+  expect(
+    screen.getByText("Node.js runs JavaScript on the server."),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Data in pieces.")).not.toBeInTheDocument();
+});
+
+test.each(["author", "admin"])(
+  "lets an %s preview an unpublished article",
+  async (role) => {
+    signInAs(role);
+    server.use(
+      http.get(apiUrl("/articles/unfinished-thoughts"), ({ request }) =>
+        request.headers.get("Authorization") === `Bearer ${role}-token`
+          ? HttpResponse.json(
+              makeArticle({
+                slug: "unfinished-thoughts",
+                markdown: "Not done yet.",
+                status: "draft",
+                publishedAt: null,
+              }),
+            )
+          : apiError(404, "Article not found"),
+      ),
+    );
+
+    renderApp("/articles/unfinished-thoughts");
+
+    expect(await screen.findByText("Not done yet.")).toBeInTheDocument();
+  },
+);
+
+test.each(["user", "admin"])(
+  "shows an article of a former author to an %s",
+  async (role) => {
+    signInAs(role);
+    serveArticle(makeArticle({ author: { name: "Former author" } }));
+
+    renderApp("/articles/getting-started-with-nodejs");
+
+    expect(await screen.findByText("Former author")).toBeInTheDocument();
+    expect(
+      screen.getByText("Node.js runs JavaScript on the server."),
+    ).toBeInTheDocument();
+  },
+);
