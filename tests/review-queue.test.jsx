@@ -347,3 +347,15 @@ test("keeps the typed reason when the article was edited meanwhile", async () =>
     "",
   );
 });
+
+test("doesn't say that an item beyond the first 100 was reviewed", async () => {
+  signInAs("admin");
+  serveQueue(() =>
+    HttpResponse.json(listResponse([newArticle], { limit: 100, totalItems: 120 })),
+  );
+  renderApp("/admin/review-queue?article=507f1f77bcf86cd799439099");
+
+  expect(
+    await screen.findByText(/one of the items below/i),
+  ).toHaveTextContent(/still be waiting further back/i);
+});
