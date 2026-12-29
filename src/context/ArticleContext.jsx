@@ -261,6 +261,11 @@ export function ArticleProvider({ children }) {
     }
   };
 
+  // ↩️ Withdraw changes to a published article that wait for review
+  const withdrawChanges = async (id) => {
+    await api.delete(`/articles/${id}/pending-changes`);
+  };
+
   // 📋 Get new articles and changes waiting for review (for admins)
   const getPendingArticles = async () => {
     try {
@@ -358,6 +363,7 @@ export function ArticleProvider({ children }) {
     getMyArticles,
     getUserArticles,
     submitArticleForReview,
+    withdrawChanges,
     getPendingArticles,
     approveArticle,
     rejectArticle,

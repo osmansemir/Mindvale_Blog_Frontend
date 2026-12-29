@@ -64,3 +64,160 @@ test("shows rejected changes with the reason", async () => {
     screen.queryByText("Changes waiting for review"),
   ).not.toBeInTheDocument();
 });
+
+test("starts from rejected changes, and saving submits them again", async () => {
+  const setArticle = serveMyArticle({ ...live, pendingChanges: rejected });
+  const saved = [];
+  server.use(
+    http.get(apiUrl(`/articles/by-id/${live._id}`), () =>
+      HttpResponse.json({ ...live, pendingChanges: rejected }),
+    ),
+    http.put(apiUrl(`/articles/${live._id}`), async ({ request }) => {
+      saved.push(await request.json());
+      const queued = { ...live, pendingChanges: waiting };
+      setArticle(queued);
+      return HttpResponse.json(queued, { status: 202 });
+    }),
+  );
+  const user = openMyArticles();
+  await user.click(await screen.findByRole("link", { name: "Edit" }));
+  expect(await screen.findByPlaceholderText("Title")).toHaveValue(
+    "CSS Grid in Depth",
+  );
+
+  await user.type(
+    screen.getByPlaceholderText(/type your markdown/i),
+    " In depth.",
+  );
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  expect(
+    await screen.findByText("Changes waiting for review"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Changes rejected")).not.toBeInTheDocument();
+  expect(saved).toHaveLength(1);
+  expect(saved[0]).toMatchObject({
+    title: "CSS Grid in Depth",
+    slug: "css-grid-in-depth",
+    markdown: `${live.markdown} In depth.`,
+  });
+});
+
+/** Answers withdrawals with `respond`. Returns the IDs they were sent for. */
+function serveWithdrawal(respond) {
+  const withdrawnIds = [];
+  server.use(
+    http.delete(apiUrl("/articles/:id/pending-changes"), ({ params }) => {
+      withdrawnIds.push(params.id);
+      return respond();
+    }),
+  );
+  return withdrawnIds;
+}
+
+/** Opens my articles and asks to withdraw the changes, without confirming it */
+async function askToWithdraw() {
+  const user = openMyArticles();
+  await user.click(
+    await screen.findByRole("button", { name: "Withdraw changes" }),
+  );
+  return { user, dialog: within(await screen.findByRole("alertdialog")) };
+}
+
+test("withdraws waiting changes after confirming", async () => {
+  const setArticle = serveMyArticle({ ...live, pendingChanges: waiting });
+  const withdrawnIds = serveWithdrawal(() => {
+    setArticle(live);
+    return HttpResponse.json({ message: "Changes withdrawn", article: live });
+  });
+  const { user, dialog } = await askToWithdraw();
+  expect(withdrawnIds).toEqual([]);
+
+  await user.click(dialog.getByRole("button", { name: "Withdraw" }));
+
+  expect(
+    await screen.findByText(/changes withdrawn.*original is still online/i),
+  ).toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.queryByText("Changes waiting for review"),
+    ).not.toBeInTheDocument(),
+  );
+  expect(withdrawnIds).toEqual([live._id]);
+  expect(screen.getByText("Approved", { selector: "div" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "View" })).toHaveAttribute(
+    "href",
+    "/articles/learn-css-grid",
+  );
+  expect(
+    screen.queryByRole("button", { name: "Withdraw changes" }),
+  ).not.toBeInTheDocument();
+});
+
+test("withdraws nothing when the author cancels", async () => {
+  serveMyArticle({ ...live, pendingChanges: waiting });
+  const withdrawnIds = serveWithdrawal(() => apiError(500, "Unexpected"));
+  const { user, dialog } = await askToWithdraw();
+
+  await user.click(dialog.getByRole("button", { name: "Cancel" }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+  );
+  expect(screen.getByText("Changes waiting for review")).toBeInTheDocument();
+  expect(withdrawnIds).toEqual([]);
+});
+
+test.each([
+  ["rejected changes", { ...live, pendingChanges: rejected }],
+  ["an article without changes", live],
+])("doesn't offer to withdraw %s", async (_case, article) => {
+  serveMyArticle(article);
+  openMyArticles();
+
+  expect(await screen.findByText("CSS Grid")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Withdraw changes" }),
+  ).not.toBeInTheDocument();
+});
+
+const approved = { ...live, ...waiting.changes };
+
+test.each([
+  ["approved", approved, "CSS Grid in Depth"],
+  ["rejected", { ...live, pendingChanges: rejected }, "Changes rejected"],
+])(
+  "shows the API's message and the latest list when the changes were %s meanwhile",
+  async (_case, reviewed, latestText) => {
+    // The API answers the same in both cases
+    const message = "No changes are waiting for review";
+    const setArticle = serveMyArticle({ ...live, pendingChanges: waiting });
+    serveWithdrawal(() => {
+      setArticle(reviewed);
+      return apiError(400, message);
+    });
+    const { user, dialog } = await askToWithdraw();
+
+    await user.click(dialog.getByRole("button", { name: "Withdraw" }));
+
+    expect(await screen.findByText(latestText)).toBeInTheDocument();
+    expect(screen.getAllByText(message)).toHaveLength(1);
+    expect(
+      screen.queryByText("Changes waiting for review"),
+    ).not.toBeInTheDocument();
+  },
+);
+
+test("keeps the waiting changes when withdrawing fails", async () => {
+  serveMyArticle({ ...live, pendingChanges: waiting });
+  serveWithdrawal(() => HttpResponse.error());
+  const { user, dialog } = await askToWithdraw();
+
+  await user.click(dialog.getByRole("button", { name: "Withdraw" }));
+
+  expect(await screen.findAllByText(/network error/i)).toHaveLength(1);
+  expect(
+    await screen.findByText("Changes waiting for review"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/changes withdrawn/i)).not.toBeInTheDocument();
+});
