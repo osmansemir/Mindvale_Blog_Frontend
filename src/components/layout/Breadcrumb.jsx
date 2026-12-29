@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { ChevronRight, Home } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { useBreadcrumbLabel } from "@/context/BreadcrumbContext";
+import { useBreadcrumbLabel } from "@/hooks/useBreadcrumb";
 
 /**
  * Breadcrumb configuration - defines the actual navigation hierarchy

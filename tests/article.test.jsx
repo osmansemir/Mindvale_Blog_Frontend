@@ -308,3 +308,33 @@ test.each([
     expect(label.parentElement.textContent).toMatch(new RegExp(`${ending}$`));
   },
 );
+
+test("shows the title above the text, in the breadcrumb and in the tab", async () => {
+  serveArticle(
+    makeArticle({
+      markdown: "# Getting Started with Node.js\n\nNode.js runs JavaScript.",
+    }),
+  );
+
+  renderApp("/articles/getting-started-with-nodejs");
+
+  expect(
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Getting Started with Node.js",
+    }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("A comprehensive guide to Node.js"),
+  ).toBeInTheDocument();
+  // A first heading that repeats the title isn't shown twice
+  expect(
+    screen.getAllByRole("heading", { name: "Getting Started with Node.js" }),
+  ).toHaveLength(1);
+  expect(
+    await within(
+      screen.getByRole("navigation", { name: "Breadcrumb" }),
+    ).findByText("Getting Started with Node.js"),
+  ).toBeInTheDocument();
+  expect(document.title).toBe("Getting Started with Node.js · Mindvale");
+});

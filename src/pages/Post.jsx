@@ -16,7 +16,7 @@ import { getErrorMessage } from "../api/errorMessage";
 import { useArticles } from "../hooks/useArticles";
 import { useParams } from "react-router-dom";
 import NotFound from "./NotFound";
-import { usePageLabel } from "../context/BreadcrumbContext";
+import { usePageLabel } from "../hooks/useBreadcrumb";
 import { withoutRepeatedTitle } from "../lib/markdown";
 
 function Post() {

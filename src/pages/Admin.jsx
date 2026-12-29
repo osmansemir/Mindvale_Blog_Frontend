@@ -43,21 +43,24 @@ function Admin() {
         Everything you look after on Mindvale
       </p>
       <ul className="grid gap-4 sm:grid-cols-2 mt-6">
-        {SECTIONS.map(({ to, title, description, icon: Icon }) => (
-          <li key={to}>
-            <Link to={to} className="block h-full">
-              <Card className="h-full transition-colors hover:bg-muted/50">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Icon className="size-5" />
-                    {title}
-                  </CardTitle>
-                  <CardDescription>{description}</CardDescription>
-                </CardHeader>
-              </Card>
-            </Link>
-          </li>
-        ))}
+        {SECTIONS.map(({ to, title, description, icon }) => {
+          const Icon = icon;
+          return (
+            <li key={to}>
+              <Link to={to} className="block h-full">
+                <Card className="h-full transition-colors hover:bg-muted/50">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Icon className="size-5" />
+                      {title}
+                    </CardTitle>
+                    <CardDescription>{description}</CardDescription>
+                  </CardHeader>
+                </Card>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

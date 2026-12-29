@@ -308,3 +308,30 @@ test("shows when each article was published and how long it takes to read", asyn
   // The dates their drafts were started
   expect(screen.queryByText(/Jan 5, 2025|Jun 1, 2025/)).not.toBeInTheDocument();
 });
+
+test("filters by an author, sending their id", async () => {
+  const otherAuthor = { _id: "507f1f77bcf86cd799439009", name: "Ada Writer" };
+  const adaArticle = makeListArticle({
+    _id: "507f1f77bcf86cd799439013",
+    title: "Notes from Ada",
+    slug: "notes-from-ada",
+    author: { ...otherAuthor, role: "author" },
+  });
+  const authorQueries = [];
+  serveArticles((query) => {
+    if (query.has("author")) authorQueries.push(query.get("author"));
+    if (query.get("author") === otherAuthor._id) {
+      return listResponse([adaArticle]);
+    }
+    return listResponse([nodeArticle, adaArticle]);
+  });
+  const user = renderApp("/");
+  await expectArticles(nodeArticle, adaArticle);
+
+  await user.click(screen.getByRole("button", { name: /filters/i }));
+  await user.click(await screen.findByRole("combobox", { name: "Author" }));
+  await user.click(await screen.findByRole("option", { name: "Ada Writer" }));
+
+  await expectArticles(adaArticle);
+  expect(authorQueries).toEqual([otherAuthor._id]);
+});
