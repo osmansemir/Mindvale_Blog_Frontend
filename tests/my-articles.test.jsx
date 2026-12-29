@@ -102,3 +102,26 @@ test.each(["draft", "pending", "approved", "rejected"])(
     );
   },
 );
+
+test.each([
+  { role: "author", deletable: false },
+  { role: "admin", deletable: true },
+])(
+  "offers to delete a published article: $deletable for an $role",
+  async ({ role, deletable }) => {
+    const published = makeListArticle({ title: "Out There" });
+    server.use(
+      http.get(apiUrl("/articles/my/articles"), () =>
+        HttpResponse.json(listResponse([published, draft])),
+      ),
+    );
+    signInAs(role);
+    renderApp("/articles/my-articles");
+
+    expect(await screen.findByText("Out There")).toBeInTheDocument();
+    // The draft can always be deleted
+    expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(
+      deletable ? 2 : 1,
+    );
+  },
+);

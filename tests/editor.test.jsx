@@ -133,12 +133,16 @@ test("keeps the text of an edit that couldn't be saved, and says why once", asyn
 });
 
 test("keeps the text of a new article that couldn't be saved", async () => {
-  serveDraft(() => apiError(500, "Internal server error"));
+  serveDraft(() =>
+    apiError(500, "Something went wrong on our side. Please try again later."),
+  );
   const user = await writeArticle("CSS Grid");
 
   await save(user);
 
-  expect(await screen.findByText(/^server error/i)).toBeInTheDocument();
+  expect(
+    await screen.findByText(/^something went wrong on our side/i),
+  ).toBeInTheDocument();
   expect(await titleField()).toHaveValue("CSS Grid");
   expect(textField()).toHaveValue("Grid places items in rows and columns.");
   expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
@@ -263,4 +267,27 @@ test("doesn't show a new draft on the home page", async () => {
     await screen.findByRole("link", { name: "Already Online" }),
   ).toBeInTheDocument();
   expect(screen.queryByText("CSS Grid")).not.toBeInTheDocument();
+});
+
+test("refuses a title that gives a reserved address, before sending it", async () => {
+  const saved = serveDraft();
+  const user = await writeArticle("Admin");
+
+  await save(user);
+
+  expect(
+    await screen.findByText(/The address "admin" is reserved/),
+  ).toBeInTheDocument();
+  expect(saved).toEqual([]);
+  expect(await titleField()).toHaveValue("Admin");
+});
+
+test("explains a 413 when an article is too large for the API", async () => {
+  serveDraft(() => apiError(413, "request entity too large"));
+  const user = await writeArticle("CSS Grid");
+
+  await save(user);
+
+  expect(await screen.findByText(/too large to send/i)).toBeInTheDocument();
+  expect(textField()).toHaveValue("Grid places items in rows and columns.");
 });

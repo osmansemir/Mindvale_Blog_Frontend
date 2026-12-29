@@ -335,3 +335,27 @@ test("filters by an author, sending their id", async () => {
   await expectArticles(adaArticle);
   expect(authorQueries).toEqual([otherAuthor._id]);
 });
+
+test("filters by a day, sending whole days as valid dates", async () => {
+  const dateQueries = [];
+  serveArticles((query) => {
+    if (query.has("startDate")) {
+      dateQueries.push([query.getAll("startDate"), query.getAll("endDate")]);
+    }
+    return listResponse([nodeArticle]);
+  });
+  const user = renderApp("/");
+  await expectArticles(nodeArticle);
+
+  await user.click(screen.getByRole("button", { name: /filters/i }));
+  await user.click(await screen.findByRole("button", { name: /pick a date/i }));
+  await user.click((await screen.findAllByRole("button", { name: /15th/ }))[0]);
+
+  await waitFor(() => expect(dateQueries).toHaveLength(1));
+  const [[start], [end]] = dateQueries[0];
+  expect(new Date(start).toISOString()).toBe(start);
+  expect(new Date(start).getDate()).toBe(15);
+  expect(new Date(start).getHours()).toBe(0);
+  expect(new Date(end).getDate()).toBe(15);
+  expect(new Date(end).getHours()).toBe(23);
+});

@@ -45,7 +45,14 @@ test("shows not found for an article that doesn't exist", async () => {
 test.each([
   {
     failure: "a server error",
-    respond: () => apiError(500, "Internal server error"),
+    respond: () =>
+      apiError(500, "Something went wrong on our side. Please try again later."),
+    // The API's message for a 500 is plain, so it is shown
+    explanation: "Something went wrong on our side. Please try again later.",
+  },
+  {
+    failure: "a server error from a proxy",
+    respond: () => new HttpResponse("<html>Bad gateway</html>", { status: 502 }),
     explanation: "The server has a problem. Please try again later.",
   },
   {

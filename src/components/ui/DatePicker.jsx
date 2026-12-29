@@ -1,6 +1,5 @@
 import { format } from "date-fns";
 import { Calendar as CalendarIcon } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -15,12 +14,16 @@ export function DatePicker({ range, id, setStartDate, setEndDate }) {
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          data-empty={!range}
+          data-empty={!range?.from}
           className="data-[empty=true]:text-muted-foreground w-full justify-start text-left font-normal"
         >
           <CalendarIcon />
-          {range.from ? (
-            `${format(range.from, "PP")} - ${format(range.to, "PP")}`
+          {range?.from ? (
+            range.to ? (
+              `${format(range.from, "PP")} - ${format(range.to, "PP")}`
+            ) : (
+              format(range.from, "PP")
+            )
           ) : (
             <span>Pick a date</span>
           )}
@@ -32,8 +35,10 @@ export function DatePicker({ range, id, setStartDate, setEndDate }) {
           mode="range"
           selected={range}
           onSelect={(range) => {
-            setStartDate(range.from);
-            setEndDate(range.to);
+            // Clicking the chosen day again clears the range. A range of one
+            // day ends where it starts.
+            setStartDate(range?.from ?? "");
+            setEndDate(range?.to ?? range?.from ?? "");
           }}
         />
       </PopoverContent>

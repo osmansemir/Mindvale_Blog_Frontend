@@ -1,5 +1,6 @@
 import axios from "axios";
 import { toast } from "sonner";
+import { TOO_LARGE } from "./errorMessage";
 
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "https://mindvale-api.onrender.com/api";
@@ -100,7 +101,8 @@ api.interceptors.response.use(
             console.error("Forbidden: Insufficient permissions");
           }
           toast.error(
-            "Access denied. You don't have permission to perform this action.",
+            data.message ||
+              "Access denied. You don't have permission to perform this action.",
           );
           break;
 
@@ -135,7 +137,13 @@ api.interceptors.response.use(
               data.message || "Internal server error",
             );
           }
-          toast.error("Server error. Please try again later.");
+          // The API's message for it is plain and has no details
+          toast.error(data.message || "Server error. Please try again later.");
+          break;
+
+        case 413:
+          // The API takes bodies up to 512 KB
+          toast.error(TOO_LARGE);
           break;
 
         default:

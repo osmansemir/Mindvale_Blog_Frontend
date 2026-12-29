@@ -1,4 +1,5 @@
 import { createContext, useCallback, useState, useEffect } from "react";
+import { endOfDay, startOfDay } from "date-fns";
 import api from "../api/axios";
 
 // The most articles the API returns at once
@@ -83,8 +84,11 @@ export function ArticleProvider({ children }) {
       // Advanced filters
       if (featuredOnly) params.append("featured", "true");
       if (authorFilter) params.append("author", authorFilter);
-      if (startDate) params.append("startDate", startDate);
-      if (endDate) params.append("endDate", endDate);
+      // Whole days in the reader's time zone, as the API wants valid dates
+      if (startDate) {
+        params.append("startDate", startOfDay(startDate).toISOString());
+      }
+      if (endDate) params.append("endDate", endOfDay(endDate).toISOString());
       if (statusFilter && statusFilter !== "all")
         params.append("status", statusFilter);
 

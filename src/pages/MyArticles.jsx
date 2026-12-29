@@ -14,6 +14,7 @@ import SubmitReviewButton from "../components/article/SubmitReviewButton";
 import { Pen, Trash2, FileText, AlertCircle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmActionDialog from "../components/article/ConfirmActionDialog";
+import { useAuth } from "../hooks/useAuth";
 
 const CHANGES_LABELS = {
   pending: "Changes waiting for review",
@@ -40,6 +41,10 @@ function ReviewerFeedback({ reason }) {
 }
 
 export default function MyArticles() {
+  const { user } = useAuth();
+  // The API lets only admins delete a published article
+  const canDelete = (article) =>
+    user?.role === "admin" || article.status !== "approved";
   const { getMyArticles, deleteArticle, withdrawChanges, setSlugs } =
     useArticles();
   const [articles, setArticles] = useState([]);
@@ -279,22 +284,24 @@ export default function MyArticles() {
                       </ConfirmActionDialog>
                     )}
 
-                    {/* Delete Button */}
-                    <ConfirmActionDialog
-                      onConfirm={() => handleDelete(article)}
-                      title="Delete Article"
-                      description="Are you sure you want to delete this article? This action cannot be undone."
-                      action="Delete"
-                    >
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        className="cursor-pointer"
+                    {/* Delete Button, before approval for authors */}
+                    {canDelete(article) && (
+                      <ConfirmActionDialog
+                        onConfirm={() => handleDelete(article)}
+                        title="Delete Article"
+                        description="Are you sure you want to delete this article? This action cannot be undone."
+                        action="Delete"
                       >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
-                      </Button>
-                    </ConfirmActionDialog>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="cursor-pointer"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </Button>
+                      </ConfirmActionDialog>
+                    )}
                   </div>
                 </div>
               </CardContent>

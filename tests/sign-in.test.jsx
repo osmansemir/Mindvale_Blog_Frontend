@@ -36,3 +36,16 @@ test("doesn't blame the password for a connection problem", async () => {
   expect(await screen.findByText(/network error/i)).toBeInTheDocument();
   expect(screen.queryByText(/check your credentials/i)).not.toBeInTheDocument();
 });
+
+test("shows the API's message when there were too many failed sign-ins", async () => {
+  const message =
+    "Too many failed sign-in attempts. Please try again in 15 minutes.";
+  server.use(http.post(apiUrl("/auth/login"), () => apiError(429, message)));
+  const user = renderApp("/sign-in");
+
+  await signIn(user);
+
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  // Once, in the form
+  expect(document.querySelector("[data-sonner-toast]")).toBeNull();
+});
