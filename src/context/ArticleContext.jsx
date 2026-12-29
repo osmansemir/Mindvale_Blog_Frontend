@@ -106,11 +106,10 @@ export function ArticleProvider({ children }) {
     statusFilter,
   ]);
 
-  // ➕ Add a new article
+  // ➕ Add a new article. It is a draft, so it doesn't join the public list.
   const addArticle = async (newArticle) => {
     try {
       const res = await api.post("/articles", newArticle);
-      setArticles((current) => [...current, res.data]);
       return res.data;
     } catch (error) {
       console.error("Failed to add article:", error);
