@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp, signInAs } from "./support/app";
+import { typeInText } from "./support/editor";
 import { listResponse, makeArticle, makeListArticle } from "./support/data";
 import { apiUrl, server } from "./support/server";
 
@@ -225,8 +226,8 @@ test("lets the editor use a slug that an approved rename freed", async () => {
     screen.getByPlaceholderText("Description"),
     "A second attempt at the guide",
   );
-  await user.type(
-    screen.getByPlaceholderText(/type your markdown/i),
+  await typeInText(
+    user,
     "Node.js runs JavaScript on the server.",
   );
   await user.click(screen.getByPlaceholderText("#Tags"));

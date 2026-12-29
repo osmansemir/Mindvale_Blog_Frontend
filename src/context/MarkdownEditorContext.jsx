@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState, useEffect, useRef } from "react";
 import { z } from "zod";
 import { useParams } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,6 +20,7 @@ const articleSchema = z.object({
     .max(500, "Description must be less than 500 characters"),
   tags: z.array(z.string()).min(1, "At least one tag is required"),
   markdown: z.string().min(20, "Markdown must be at least 20 characters"),
+  language: z.string().regex(/^[a-z]{2}$/, "Pick a language"),
 });
 
 export function MarkdownEditorProvider({ children }) {
@@ -43,7 +44,11 @@ export function MarkdownEditorProvider({ children }) {
         const article = await getArticleForEditing(id);
         if (ignore) return;
         // Starting without the waiting changes would undo them
-        const formArticle = { ...article, ...article.pendingChanges?.changes };
+        const formArticle = {
+          ...article,
+          language: article.language ?? "en",
+          ...article.pendingChanges?.changes,
+        };
         reset(formArticle);
         setCurrentArticle(article);
         setInitialArticle(formArticle);
@@ -62,7 +67,7 @@ export function MarkdownEditorProvider({ children }) {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
     watch,
     control,
     reset,
@@ -74,11 +79,14 @@ export function MarkdownEditorProvider({ children }) {
       description: "",
       tags: [],
       markdown: "",
+      language: "en",
       slug: "",
     },
   });
 
   const markdownValue = watch("markdown");
+  // Set by "Send for review", so that saving goes on to submit the article
+  const sendAfterSave = useRef(false);
   const value = {
     register,
     handleSubmit,
@@ -88,6 +96,8 @@ export function MarkdownEditorProvider({ children }) {
     id,
     errors,
     isSubmitting,
+    isDirty,
+    sendAfterSave,
     markdownValue,
     control,
     initialArticle,

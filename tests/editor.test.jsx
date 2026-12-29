@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp, signInAs } from "./support/app";
+import { articleText, typeInText } from "./support/editor";
 import { listResponse, makeArticle, makeListArticle } from "./support/data";
 import { apiError, apiUrl, server } from "./support/server";
 
@@ -14,7 +15,6 @@ const draft = makeArticle({
 const editAddress = `/articles/edit/${draft._id}`;
 
 const titleField = () => screen.findByPlaceholderText("Title");
-const textField = () => screen.getByPlaceholderText(/type your markdown/i);
 const save = (user) => user.click(screen.getByRole("button", { name: "Save" }));
 
 /** Waits until the editor has closed and my articles are open */
@@ -58,7 +58,7 @@ async function writeArticle(title) {
     screen.getByPlaceholderText("Description"),
     "Layouts without a framework",
   );
-  await user.type(textField(), "Grid places items in rows and columns.");
+  await typeInText(user, "Grid places items in rows and columns.");
   await user.click(screen.getByPlaceholderText("#Tags"));
   await user.click(await screen.findByRole("option", { name: "css" }));
   return user;
@@ -84,6 +84,7 @@ test("saves an edited draft and closes the editor", async () => {
         description: draft.description,
         tags: draft.tags,
         markdown: draft.markdown,
+        language: "en",
       },
     },
   ]);
@@ -106,6 +107,7 @@ test("creates an article and closes the editor", async () => {
         description: "Layouts without a framework",
         tags: ["css"],
         markdown: "Grid places items in rows and columns.",
+        language: "en",
       },
     },
   ]);
@@ -121,14 +123,14 @@ test("keeps the text of an edit that couldn't be saved, and says why once", asyn
   const user = renderApp(editAddress);
   await titleField();
 
-  await user.type(textField(), " More.");
+  await typeInText(user, " More.");
   await save(user);
 
   expect(await screen.findByText("The text is too long")).toBeInTheDocument();
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled(),
   );
-  expect(textField()).toHaveValue(`${draft.markdown} More.`);
+  expect(articleText()).toBe(`${draft.markdown} More.`);
   expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
 });
 
@@ -144,7 +146,7 @@ test("keeps the text of a new article that couldn't be saved", async () => {
     await screen.findByText(/^something went wrong on our side/i),
   ).toBeInTheDocument();
   expect(await titleField()).toHaveValue("CSS Grid");
-  expect(textField()).toHaveValue("Grid places items in rows and columns.");
+  expect(articleText()).toBe("Grid places items in rows and columns.");
   expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
 });
 
@@ -159,7 +161,7 @@ test("keeps the editor open when the session expired, and says how to go on", as
   expect(
     await screen.findByText(/sign in again in another tab/i),
   ).toBeInTheDocument();
-  expect(textField()).toHaveValue(draft.markdown);
+  expect(articleText()).toBe(draft.markdown);
 });
 
 test("can't edit or save before the article has loaded", async () => {
@@ -178,7 +180,7 @@ test("can't edit or save before the article has loaded", async () => {
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 
   expect(await titleField()).toHaveValue(draft.title);
-  expect(textField()).toHaveValue(draft.markdown);
+  expect(articleText()).toBe(draft.markdown);
 });
 
 test("offers to load the article again after a failure", async () => {
@@ -240,7 +242,7 @@ test("keeps the slug when the title stays the same", async () => {
   const user = renderApp(editAddress);
   await titleField();
 
-  await user.type(textField(), " More.");
+  await typeInText(user, " More.");
   await save(user);
 
   await expectEditorClosed();
@@ -289,5 +291,5 @@ test("explains a 413 when an article is too large for the API", async () => {
   await save(user);
 
   expect(await screen.findByText(/too large to send/i)).toBeInTheDocument();
-  expect(textField()).toHaveValue("Grid places items in rows and columns.");
+  expect(articleText()).toBe("Grid places items in rows and columns.");
 });

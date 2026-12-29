@@ -21,6 +21,9 @@ Element.prototype.scrollIntoView ??= () => {};
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.setPointerCapture ??= () => {};
 Element.prototype.releasePointerCapture ??= () => {};
+// The article editor measures text, which jsdom can't lay out
+Range.prototype.getClientRects ??= () => [];
+Range.prototype.getBoundingClientRect ??= () => new DOMRect(0, 0, 0, 0);
 
 // jsdom has no layout, so every click would hit the editor's resize handle,
 // which then keeps the clicked field from getting the focus

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp, signInAs } from "./support/app";
+import { typeInText } from "./support/editor";
 import { listResponse, makeArticle } from "./support/data";
 import { apiError, apiUrl, server } from "./support/server";
 
@@ -85,8 +86,8 @@ test("starts from rejected changes, and saving submits them again", async () => 
     "CSS Grid in Depth",
   );
 
-  await user.type(
-    screen.getByPlaceholderText(/type your markdown/i),
+  await typeInText(
+    user,
     " In depth.",
   );
   await user.click(screen.getByRole("button", { name: "Save" }));

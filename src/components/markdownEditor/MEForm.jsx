@@ -28,12 +28,17 @@ function MEForm({ children, className }) {
     id,
     initialArticle,
     currentArticle,
+    sendAfterSave,
   } = useMarkdownEditor();
   const { user } = useAuth();
-  const { addArticle, updateArticle, slugs, setSlugs } = useArticles();
+  const { addArticle, updateArticle, submitArticleForReview, slugs, setSlugs } =
+    useArticles();
   const navigate = useNavigate();
 
   const onSubmit = async (data) => {
+    // "Send for review" saves first, then submits what was saved
+    const send = sendAfterSave.current;
+    sendAfterSave.current = false;
     const currentSlug = currentArticle?.slug;
     // The same title keeps its slug, so that links to the article still work.
     // With waiting changes, that is the waiting title or the published one.
@@ -75,15 +80,29 @@ function MEForm({ children, className }) {
         ...current.filter((slug) => slug !== currentSlug),
         result.article.slug,
       ]);
-      showSaveResult(result, user?.role === "admin");
+      const canSend = ["draft", "rejected"].includes(result.article.status);
+      if (send && canSend) {
+        try {
+          await submitArticleForReview(result.article._id);
+          toast.success("Sent for review");
+        } catch {
+          // Saved, but not sent: the HTTP client already showed why
+        }
+      } else {
+        showSaveResult(result, user?.role === "admin");
+      }
       navigate("/articles/my-articles", { replace: true });
     } catch {
       // The HTTP client already showed why. The editor stays open with the text.
     }
   };
 
+  const onInvalid = () => {
+    sendAfterSave.current = false;
+  };
+
   return (
-    <form className={className} onSubmit={handleSubmit(onSubmit)}>
+    <form className={className} onSubmit={handleSubmit(onSubmit, onInvalid)}>
       {children}
     </form>
   );
