@@ -67,6 +67,30 @@ test("continues from the waiting changes", async () => {
   expect(textField()).toHaveValue(live.markdown);
 });
 
+test("doesn't open the editor without the waiting changes when the session expired", async () => {
+  const article = {
+    ...live,
+    pendingChanges: waiting({ title: "CSS Grid in Depth" }),
+  };
+  serveArticle(article);
+  signInAs("author");
+  const user = renderApp("/articles/my-articles");
+  const editLink = await screen.findByRole("link", { name: "Edit" });
+  // The API answers an expired session like a visitor, not with a 401
+  server.use(
+    http.get(apiUrl(`/articles/by-id/${live._id}`), () =>
+      HttpResponse.json(live),
+    ),
+    http.get(apiUrl("/auth/me"), () => apiError(401, "Token expired")),
+  );
+
+  await user.click(editLink);
+
+  expect(await screen.findByText(/session expired/i)).toBeInTheDocument();
+  expect(screen.queryByPlaceholderText("Title")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+});
+
 const draft = { ...live, status: "draft", publishedAt: null };
 
 /** The API's answers to saving, see the table in its docs/frontend-guide.md */

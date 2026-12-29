@@ -14,6 +14,7 @@ import { ArticleContext } from "../context/ArticleContext";
  *
  * @property {Function} getArticleBySlug - Fetch a single article by its slug, with its full text
  * @property {Function} getArticleById - Get a single article by its ID
+ * @property {Function} getArticleForEditing - Get an article with its waiting changes, fails if the session expired
  * @property {Function} getArticlesByTag - Get articles that include a specific tag
  * @property {Function} getFeaturedArticles - Get all featured articles
  * @property {Function} getRelatedArticles - Fetch articles that share tags with an article

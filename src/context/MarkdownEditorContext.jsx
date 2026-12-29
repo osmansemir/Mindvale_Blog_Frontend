@@ -24,7 +24,7 @@ const articleSchema = z.object({
 
 export function MarkdownEditorProvider({ children }) {
   const { id } = useParams();
-  const { getArticleById } = useArticles();
+  const { getArticleForEditing } = useArticles();
   const inEditingMode = Boolean(id);
   // What the form starts from, and the article as it is without waiting changes
   const [initialArticle, setInitialArticle] = useState(null);
@@ -40,7 +40,7 @@ export function MarkdownEditorProvider({ children }) {
       setInitialArticle(null);
       setLoadError(null);
       try {
-        const article = await getArticleById(id);
+        const article = await getArticleForEditing(id);
         if (ignore) return;
         // Starting without the waiting changes would undo them
         const formArticle = { ...article, ...article.pendingChanges?.changes };

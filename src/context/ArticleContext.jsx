@@ -187,6 +187,16 @@ export function ArticleProvider({ children }) {
     }
   };
 
+  // ✏️ Get an article to edit, with its waiting changes. The caller shows errors.
+  const getArticleForEditing = async (id) => {
+    const article = await getArticleById(id);
+    // With an expired session the API answers like to a visitor and leaves out
+    // the waiting changes, and saving without them would undo them. A session
+    // that is valid now was so for the article too, so this check comes second.
+    await api.get("/auth/me", { skipErrorToast: true });
+    return article;
+  };
+
   // 🏷 Get articles by tag
   const getArticlesByTag = (tag) =>
     articles.filter((a) =>
@@ -369,6 +379,7 @@ export function ArticleProvider({ children }) {
     deleteArticle,
     getArticleBySlug,
     getArticleById,
+    getArticleForEditing,
     getArticlesByTag,
     getFeaturedArticles,
     getRelatedArticles,
