@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, passthrough } from "msw";
 import { expect, test, vi } from "vitest";
 import { renderApp, signInAs } from "./support/app";
 import { listResponse, makeArticle, makeListArticle } from "./support/data";
@@ -43,29 +43,47 @@ test("shows not found for an article that doesn't exist", async () => {
 });
 
 test.each([
-  ["capital letters", "/articles/Getting-Started-With-Nodejs"],
-  ["a double hyphen", "/articles/getting--started"],
-  ["a trailing hyphen", "/articles/getting-started-"],
-  ["a space", "/articles/getting%20started"],
-  ["the API's list of slugs", "/articles/slugs"],
-  ["the API's list of tags", "/articles/tags"],
-  ["another reserved word", "/articles/by-id"],
+  [
+    "capital letters",
+    "/articles/Getting-Started-With-Nodejs",
+    "Getting-Started-With-Nodejs",
+  ],
+  ["a double hyphen", "/articles/getting--started", "getting--started"],
+  ["a trailing hyphen", "/articles/getting-started-", "getting-started-"],
+  ["a space", "/articles/getting%20started", "getting started"],
+  ["a reserved word", "/articles/by-id", "by-id"],
 ])(
   "shows not found for an address with %s, without asking the API",
-  async (_, path) => {
-    const requested = vi.fn(() => HttpResponse.json(makeArticle()));
-    server.use(http.get(apiUrl("/articles/:slug"), requested));
+  async (_, path, slug) => {
+    const asked = vi.fn();
+    server.use(
+      http.get(apiUrl("/articles/:slug"), ({ params }) => {
+        if (params.slug === slug) asked();
+        return passthrough();
+      }),
+    );
 
     renderApp(path);
 
     expect(await screen.findByText("404 - Not Found")).toBeInTheDocument();
     // Let any request the page would make go out
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(requested).not.toHaveBeenCalled();
-    expect(screen.queryByText(/min read/)).not.toBeInTheDocument();
+    expect(asked).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
+  },
+);
+
+// The app loads these lists on every page, so only the page is checked
+test.each(["slugs", "tags"])(
+  "shows not found for /articles/%s, not the API's list as an article",
+  async (list) => {
+    renderApp(`/articles/${list}`);
+
+    expect(await screen.findByText("404 - Not Found")).toBeInTheDocument();
+    expect(screen.queryByText("Loading article...")).not.toBeInTheDocument();
+    expect(screen.queryByText(/min read/)).not.toBeInTheDocument();
   },
 );
 
@@ -102,13 +120,17 @@ test.each([
   {
     failure: "a server error",
     respond: () =>
-      apiError(500, "Something went wrong on our side. Please try again later."),
+      apiError(
+        500,
+        "Something went wrong on our side. Please try again later.",
+      ),
     // The API's message for a 500 is plain, so it is shown
     explanation: "Something went wrong on our side. Please try again later.",
   },
   {
     failure: "a server error from a proxy",
-    respond: () => new HttpResponse("<html>Bad gateway</html>", { status: 502 }),
+    respond: () =>
+      new HttpResponse("<html>Bad gateway</html>", { status: 502 }),
     explanation: "The server has a problem. Please try again later.",
   },
   {
