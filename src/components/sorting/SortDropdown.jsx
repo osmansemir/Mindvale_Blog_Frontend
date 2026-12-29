@@ -16,15 +16,15 @@ export default function SortDropdown() {
 
   const sortOptions = [
     {
-      value: "createdAt-desc",
+      value: "publishedAt-desc",
       label: "Newest First",
-      sortBy: "createdAt",
+      sortBy: "publishedAt",
       order: "desc",
     },
     {
-      value: "createdAt-asc",
+      value: "publishedAt-asc",
       label: "Oldest First",
-      sortBy: "createdAt",
+      sortBy: "publishedAt",
       order: "asc",
     },
     { value: "title-asc", label: "Title A-Z", sortBy: "title", order: "asc" },

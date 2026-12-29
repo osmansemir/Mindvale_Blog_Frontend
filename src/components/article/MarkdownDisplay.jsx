@@ -7,7 +7,7 @@ import {
 } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { useTheme } from "../../hooks/useTheme";
 
-function MarkdownDisplay({ markdown }) {
+function MarkdownDisplay({ markdown, language }) {
   const { theme } = useTheme();
   const style = theme === "light" ? oneLight : solarizedDarkAtom;
 
@@ -32,7 +32,7 @@ function MarkdownDisplay({ markdown }) {
 
   return (
     <div className="prose xl:prose-xl prose-pre:bg-[#FAFAFA] dark:prose-pre:bg-[#002B36] dark:prose-invert">
-      <article className="mx-auto w-full   ">
+      <article lang={language} className="mx-auto w-full   ">
         <Markdown remarkPlugins={[remarkGfm]} components={components}>
           {markdown}
         </Markdown>

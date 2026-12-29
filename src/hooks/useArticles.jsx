@@ -8,25 +8,26 @@ import { ArticleContext } from "../context/ArticleContext";
  * @property {Array} articles - List of all fetched articles
  * @property {boolean} loading - Whether articles are currently being fetched
  *
- * @property {Function} addArticle - Add a new article
- * @property {Function} updateArticle - Update an existing article
+ * @property {Function} addArticle - Add a new article, returns it
+ * @property {Function} updateArticle - Update an existing article, returns `{ status, article }` of the response
  * @property {Function} deleteArticle - Delete an article by ID
  *
- * @property {Function} getArticleBySlug - Get a single article by its slug
+ * @property {Function} getArticleBySlug - Fetch a single article by its slug, with its full text
  * @property {Function} getArticleById - Get a single article by its ID
+ * @property {Function} getArticleForEditing - Get an article with its waiting changes, fails if the session expired
  * @property {Function} getArticlesByTag - Get articles that include a specific tag
  * @property {Function} getFeaturedArticles - Get all featured articles
- * @property {Function} getRelatedArticles - Get related articles based on tags
+ * @property {Function} getRelatedArticles - Fetch articles that share tags with an article
  * @property {Function} searchArticles - Search articles by keyword
  * @property {Function} getAllTags - Get all unique tags from current articles
  *
  * @property {Function} getMyArticles - Fetch articles created by the logged-in author
+ * @property {Function} getUserArticles - Fetch the articles of a user by their ID
  * @property {Function} submitArticleForReview - Submit an article for review (author action)
- * @property {Function} getPendingArticles - Fetch all pending articles (admin only)
- * @property {Function} approveArticle - Approve an article (admin only)
- * @property {Function} rejectArticle - Reject an article (admin only)
- *
- * @property {Function} fetchArticles - Fetch articles from the backend using filters
+ * @property {Function} withdrawChanges - Withdraw changes to a published article that wait for review (author action)
+ * @property {Function} getPendingArticles - Fetch the review queue as `{ items, totalItems }` (admin only)
+ * @property {Function} approveArticle - Approve the reviewed `revision` of an article (admin only)
+ * @property {Function} rejectArticle - Reject the reviewed `revision` of an article (admin only)
  *
  * @property {string} searchQuery - Current search term
  * @property {Function} setSearchQuery - Update search term

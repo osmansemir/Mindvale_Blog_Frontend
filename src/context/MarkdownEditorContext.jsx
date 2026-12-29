@@ -24,25 +24,40 @@ const articleSchema = z.object({
 
 export function MarkdownEditorProvider({ children }) {
   const { id } = useParams();
-  const { getArticleById } = useArticles();
-  const [inEditingMode, setInEditingMode] = useState(false);
-  const [initialSlug, setInitialSlug] = useState("");
+  const { getArticleForEditing } = useArticles();
+  const inEditingMode = Boolean(id);
+  // What the form starts from, and the article as it is without waiting changes
+  const [initialArticle, setInitialArticle] = useState(null);
+  const [currentArticle, setCurrentArticle] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   // Load article if editing
   useEffect(() => {
     if (!id) return;
+    let ignore = false;
     const fetchArticle = async () => {
+      setInitialArticle(null);
+      setLoadError(null);
       try {
-        const article = await getArticleById(id);
-        if (article) reset(article);
-        setInEditingMode(true);
-        setInitialSlug(article.slug);
-      } catch (err) {
-        console.error("Error loading article:", err);
+        const article = await getArticleForEditing(id);
+        if (ignore) return;
+        // Starting without the waiting changes would undo them
+        const formArticle = { ...article, ...article.pendingChanges?.changes };
+        reset(formArticle);
+        setCurrentArticle(article);
+        setInitialArticle(formArticle);
+      } catch (error) {
+        if (!ignore) setLoadError(error);
       }
     };
     fetchArticle();
-  }, [id]); // eslint-disable-line
+    return () => {
+      ignore = true;
+    };
+  }, [id, loadAttempt]); // eslint-disable-line
+
+  const retryLoading = () => setLoadAttempt((attempt) => attempt + 1);
 
   const {
     register,
@@ -51,6 +66,7 @@ export function MarkdownEditorProvider({ children }) {
     watch,
     control,
     reset,
+    setError,
   } = useForm({
     resolver: zodResolver(articleSchema),
     defaultValues: {
@@ -67,14 +83,19 @@ export function MarkdownEditorProvider({ children }) {
     register,
     handleSubmit,
     reset,
+    setError,
     watch,
     id,
     errors,
     isSubmitting,
     markdownValue,
     control,
-    initialSlug,
+    initialArticle,
+    currentArticle,
     inEditingMode,
+    isReady: !inEditingMode || initialArticle !== null,
+    loadError,
+    retryLoading,
   };
 
   return (

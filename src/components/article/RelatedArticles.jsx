@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { useArticles } from "../../hooks/useArticles";
 import { FileText } from "lucide-react";
+import PublishedInfo from "./PublishedInfo";
 
 /**
  * RelatedArticles - Display related articles based on tags
@@ -14,9 +16,19 @@ import { FileText } from "lucide-react";
 export default function RelatedArticles({ currentArticle, limit = 3 }) {
   const { getRelatedArticles } = useArticles();
 
-  if (!currentArticle) return null;
+  const [relatedArticles, setRelatedArticles] = useState([]);
 
-  const relatedArticles = getRelatedArticles(currentArticle, limit);
+  useEffect(() => {
+    let isCurrent = true;
+    const show = (articles) => {
+      if (isCurrent) setRelatedArticles(articles);
+    };
+    // The article is readable without this section, so a failure leaves it out
+    getRelatedArticles(currentArticle, limit).then(show, () => show([]));
+    return () => {
+      isCurrent = false;
+    };
+  }, [currentArticle, limit, getRelatedArticles]);
 
   if (relatedArticles.length === 0) return null;
 
@@ -53,6 +65,8 @@ export default function RelatedArticles({ currentArticle, limit = 3 }) {
                     ))}
                   </div>
                 )}
+
+                <PublishedInfo article={article} className="text-xs" />
 
                 {/* Author */}
                 {article.author && (

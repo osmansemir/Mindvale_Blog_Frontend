@@ -16,33 +16,48 @@ import { useArticles } from "../../hooks/useArticles";
 import { toast } from "sonner";
 
 /**
- * RejectDialog - Dialog to reject an article with feedback (Admin only)
+ * RejectDialog - Dialog to reject a new article, or the changes to a published
+ * one, with feedback (Admin only)
  *
  * @param {Object} props
  * @param {string} props.articleId - Article ID
  * @param {string} props.articleTitle - Article title (for confirmation)
+ * @param {string} props.revision - Revision of the version that was read
+ * @param {boolean} props.isChange - Whether the decision is about changes
+ * @param {string} props.initialReason - Reason to start from (optional)
  * @param {Function} props.onSuccess - Callback after successful rejection
+ * @param {Function} props.onError - Callback with the error of a failed rejection, and its reason
  */
-export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
+export default function RejectDialog({
+  articleId,
+  articleTitle,
+  revision,
+  isChange,
+  initialReason = "",
+  onSuccess,
+  onError,
+}) {
   const { rejectArticle } = useArticles();
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(initialReason);
   const [error, setError] = useState("");
+  const trimmedReason = reason.trim();
+  const rejectLabel = isChange ? "Reject Changes" : "Reject Article";
 
   const handleReject = async () => {
     // Validate reason (10-500 characters as per backend)
-    if (!reason.trim()) {
+    if (!trimmedReason) {
       setError("Rejection reason is required");
       return;
     }
 
-    if (reason.length < 10) {
+    if (trimmedReason.length < 10) {
       setError("Reason must be at least 10 characters");
       return;
     }
 
-    if (reason.length > 500) {
+    if (trimmedReason.length > 500) {
       setError("Reason must not exceed 500 characters");
       return;
     }
@@ -51,9 +66,13 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
     setError("");
 
     try {
-      await rejectArticle(articleId, reason);
+      await rejectArticle(articleId, trimmedReason, revision);
 
-      toast.success(`Article "${articleTitle}" has been rejected. Feedback sent to author.`);
+      toast.success(
+        isChange
+          ? `The changes to "${articleTitle}" have been rejected. The published article stays as it is.`
+          : `Article "${articleTitle}" has been rejected. Feedback sent to author.`,
+      );
 
       // Reset form
       setReason("");
@@ -65,7 +84,8 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
       }
     } catch (error) {
       console.error("Failed to reject article:", error);
-      setError(error.response?.data?.message || "Failed to reject article");
+      // Error toast is handled by axios interceptor
+      onError?.(error, reason);
     } finally {
       setIsLoading(false);
     }
@@ -85,14 +105,14 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
       <DialogTrigger asChild>
         <Button variant="destructive" size="sm" className="gap-2">
           <XCircle className="h-4 w-4" />
-          Reject
+          {isChange ? rejectLabel : "Reject"}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[525px]">
         <DialogHeader>
-          <DialogTitle>Reject Article</DialogTitle>
+          <DialogTitle>{rejectLabel}</DialogTitle>
           <DialogDescription>
-            Article: <strong>"{articleTitle}"</strong>
+            {isChange ? "Changes to" : "Article"}: <strong>"{articleTitle}"</strong>
           </DialogDescription>
         </DialogHeader>
 
@@ -112,15 +132,17 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
               className={error ? "border-red-500" : ""}
             />
             <FieldDescription>
-              {reason.length}/500 characters (minimum 10 required)
+              {trimmedReason.length}/500 characters (minimum 10 required)
             </FieldDescription>
             {error && <FieldError>{error}</FieldError>}
           </Field>
 
           <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
             <p className="text-sm text-yellow-800 dark:text-yellow-300">
-              <strong>Note:</strong> The author will see this feedback and can
-              revise their article based on your comments.
+              <strong>Note:</strong>{" "}
+              {isChange
+                ? "The published article stays online as it is. The author will see this feedback and can correct the changes."
+                : "The author will see this feedback and can revise their article based on your comments."}
             </p>
           </div>
         </div>
@@ -140,7 +162,7 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
               e.preventDefault();
               handleReject();
             }}
-            disabled={isLoading || !reason.trim()}
+            disabled={isLoading || !trimmedReason}
             className="gap-2"
             type="button"
           >
@@ -152,7 +174,7 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
             ) : (
               <>
                 <XCircle className="h-4 w-4" />
-                Reject Article
+                {rejectLabel}
               </>
             )}
           </Button>

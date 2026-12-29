@@ -1,5 +1,8 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useCallback, useState, useEffect } from "react";
 import api from "../api/axios";
+
+// The most articles the API returns at once
+const MAX_LIMIT = 100;
 
 // eslint-disable-next-line
 export const ArticleContext = createContext();
@@ -9,11 +12,15 @@ export function ArticleProvider({ children }) {
   const [slugs, setSlugs] = useState([]);
   const [allTags, setAllTags] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Raised by every action that can change which articles are listed, or their
+  // slugs
+  const [listVersion, setListVersion] = useState(0);
+  const reloadArticles = () => setListVersion((version) => version + 1);
 
   // Search, filter, and pagination state
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState([]);
-  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortBy, setSortBy] = useState("publishedAt");
   const [sortOrder, setSortOrder] = useState("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -33,8 +40,31 @@ export function ArticleProvider({ children }) {
   const [endDate, setEndDate] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  // 🧠 Fetch all articles from the backend with filters
-  const fetchArticles = async () => {
+  // A changed search or filter has other pages, so start from the first one.
+  // Done while rendering, so that the old page is never requested.
+  const filterKey = JSON.stringify([
+    searchQuery,
+    selectedTags,
+    featuredOnly,
+    authorFilter,
+    startDate,
+    endDate,
+    statusFilter,
+  ]);
+  const [pagedFilterKey, setPagedFilterKey] = useState(filterKey);
+  if (pagedFilterKey !== filterKey) {
+    setPagedFilterKey(filterKey);
+    setCurrentPage(1);
+  }
+
+  // Only approved articles have a publish date to sort by
+  const showsUnpublished = !["all", "approved"].includes(statusFilter);
+  const apiSortBy =
+    sortBy === "publishedAt" && showsUnpublished ? "createdAt" : sortBy;
+
+  // 🧠 Fetch all articles from the backend with filters. An answer that comes
+  // after `request` was replaced by a newer one is ignored.
+  const fetchArticles = async (request) => {
     setLoading(true);
     try {
       // Build query params
@@ -42,7 +72,7 @@ export function ArticleProvider({ children }) {
       if (searchQuery) params.append("search", searchQuery);
       if (selectedTags.length > 0)
         params.append("tags", selectedTags.join(","));
-      if (sortBy) params.append("sortBy", sortBy);
+      if (sortBy) params.append("sortBy", apiSortBy);
       if (sortOrder) params.append("order", sortOrder);
       params.append("page", currentPage.toString());
       params.append("limit", pageSize.toString());
@@ -56,6 +86,7 @@ export function ArticleProvider({ children }) {
         params.append("status", statusFilter);
 
       const res = await api.get(`/articles?${params.toString()}`);
+      if (!request.isCurrent) return;
 
       // Backend returns { data: [...], pagination: {...} }
       const articlesData = res.data.data || res.data;
@@ -63,18 +94,27 @@ export function ArticleProvider({ children }) {
 
       // Update pagination if available
       if (res.data.pagination) {
+        const { totalPages } = res.data.pagination;
         setPagination(res.data.pagination);
+        // Deleting can empty the last page
+        if (totalPages > 0 && currentPage > totalPages) {
+          setCurrentPage(totalPages);
+        }
       }
     } catch (error) {
       console.error("Failed to fetch articles:", error);
-      setArticles([]); // Set empty array on error
+      if (request.isCurrent) setArticles([]); // Set empty array on error
     } finally {
-      setLoading(false);
+      if (request.isCurrent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchArticles();
+    const request = { isCurrent: true };
+    fetchArticles(request);
+    return () => {
+      request.isCurrent = false;
+    };
   }, [
     searchQuery,
     selectedTags,
@@ -87,53 +127,74 @@ export function ArticleProvider({ children }) {
     startDate,
     endDate,
     statusFilter,
+    listVersion,
   ]);
 
-  // ➕ Add a new article
+  // ➕ Add a new article. It is a draft, so it doesn't join the public list.
   const addArticle = async (newArticle) => {
     try {
-      const res = await api.post("/articles/", newArticle);
-      setArticles([...articles, res.data]);
+      const res = await api.post("/articles", newArticle);
+      return res.data;
     } catch (error) {
       console.error("Failed to add article:", error);
+      throw error;
     }
   };
 
   // 🔄 Update existing article
+  // The status tells the results apart: 200 is saved, 202 waits for review
   const updateArticle = async (id, updatedData) => {
     try {
-      const res = await api.put(`/articles/edit/${id}`, updatedData);
-      setArticles(
-        articles.map((article) => (article._id === id ? res.data : article)),
-      );
+      const res = await api.put(`/articles/${id}`, updatedData);
+      reloadArticles();
+      return { status: res.status, article: res.data };
     } catch (error) {
       console.error("Failed to update article:", error);
+      throw error;
     }
   };
 
   // ❌ Delete article
   const deleteArticle = async (id) => {
     try {
-      await api.delete(`/articles/delete/${id}`);
-      setArticles(articles.filter((article) => article._id !== id));
+      await api.delete(`/articles/${id}`);
+      reloadArticles();
     } catch (error) {
       console.error("Failed to delete article:", error);
+      throw error;
     }
   };
 
-  // 🔍 Get single article by slug
-  const getArticleBySlug = (slug) =>
-    articles.find((article) => article.slug === slug);
+  // 🔍 Get single article by slug, with its full text. The caller shows errors.
+  const getArticleBySlug = useCallback(async (slug) => {
+    const res = await api.get(`/articles/${encodeURIComponent(slug)}`, {
+      skipErrorToast: true,
+    });
+    return res.data;
+  }, []);
 
-  // 🔍 Get single article by id
+  // 🔍 Get single article by id. The caller shows errors.
   const getArticleById = async (id) => {
     try {
-      const res = await api.get(`/articles/by-id/${id}`);
+      const res = await api.get(`/articles/by-id/${id}`, {
+        skipErrorToast: true,
+      });
       const data = res.data.data || res.data;
       return data;
     } catch (error) {
       console.error("Article fetch failed", error);
+      throw error;
     }
+  };
+
+  // ✏️ Get an article to edit, with its waiting changes. The caller shows errors.
+  const getArticleForEditing = async (id) => {
+    const article = await getArticleById(id);
+    // With an expired session the API answers like to a visitor and leaves out
+    // the waiting changes, and saving without them would undo them. A session
+    // that is valid now was so for the article too, so this check comes second.
+    await api.get("/auth/me", { skipErrorToast: true });
+    return article;
   };
 
   // 🏷 Get articles by tag
@@ -145,20 +206,25 @@ export function ArticleProvider({ children }) {
   // ⭐ Featured articles
   const getFeaturedArticles = () => articles.filter((a) => a.featured);
 
-  // 🧩 Related articles
-  const getRelatedArticles = (currentArticle, limit = 4) => {
-    const currentTags = new Set(currentArticle.tags);
-    const articlesWithScores = articles
-      .filter((a) => a._id !== currentArticle._id)
-      .map((a) => ({
-        ...a,
-        score: a.tags.filter((tag) => currentTags.has(tag)).length,
-      }))
-      .filter((a) => a.score > 0)
-      .sort((a, b) => b.score - a.score || new Date(b.date) - new Date(a.date))
+  // 🧩 Related articles, the ones with most shared tags first and the newest
+  // first among equals. The caller handles errors.
+  const getRelatedArticles = useCallback(async (currentArticle, limit = 4) => {
+    const { _id, tags = [] } = currentArticle;
+    // Without the filter, the API would return articles about anything
+    if (tags.length === 0) return [];
+
+    const res = await api.get("/articles", {
+      // The API can't sort by shared tags, so rank as many as it returns at once
+      params: { tags: tags.join(","), limit: MAX_LIMIT },
+      skipErrorToast: true,
+    });
+    const countSharedTags = (article) =>
+      article.tags.filter((tag) => tags.includes(tag)).length;
+    return res.data.data
+      .filter((article) => article._id !== _id)
+      .sort((a, b) => countSharedTags(b) - countSharedTags(a))
       .slice(0, limit);
-    return articlesWithScores;
-  };
+  }, []);
 
   // 🔎 Search
   const searchArticles = (query) => {
@@ -185,13 +251,12 @@ export function ArticleProvider({ children }) {
 
   // =============== WORKFLOW FUNCTIONS ===============
 
-  // 📝 Get my articles (for authors)
+  // 📝 Get my articles (for authors), up to the API's maximum of 100
   const getMyArticles = async (status = null) => {
     try {
-      const url = status
-        ? `/articles/my/articles?status=${status}`
-        : "/articles/my/articles";
-      const res = await api.get(url);
+      const res = await api.get("/articles/my/articles", {
+        params: { limit: MAX_LIMIT, ...(status && { status }) },
+      });
       const articlesData = res.data.data || res.data;
       return Array.isArray(articlesData) ? articlesData : [];
     } catch (error) {
@@ -200,18 +265,21 @@ export function ArticleProvider({ children }) {
     }
   };
 
+  // 👤 Get a user's articles, up to the API's maximum of 100. The caller shows
+  // errors.
+  const getUserArticles = async (userId) => {
+    const res = await api.get(`/articles/user/${userId}`, {
+      params: { limit: MAX_LIMIT },
+      skipErrorToast: true,
+    });
+    return res.data.data;
+  };
+
   // 📤 Submit article for review
   const submitArticleForReview = async (id) => {
     try {
       const res = await api.post(`/articles/${id}/submit`);
-      // Update local state
-      setArticles(
-        articles.map((article) =>
-          article._id === id
-            ? { ...article, status: "pending", submittedAt: new Date() }
-            : article,
-        ),
-      );
+      reloadArticles();
       return res.data;
     } catch (error) {
       console.error("Failed to submit article:", error);
@@ -219,28 +287,32 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // 📋 Get pending articles (for admins)
+  // ↩️ Withdraw changes to a published article that wait for review
+  const withdrawChanges = async (id) => {
+    await api.delete(`/articles/${id}/pending-changes`);
+  };
+
+  // 📋 Get new articles and changes waiting for review (for admins). The caller
+  // shows errors.
   const getPendingArticles = async () => {
     try {
-      const res = await api.get("/articles/admin/pending");
-      const articlesData = res.data.data || res.data;
-      return Array.isArray(articlesData) ? articlesData : [];
+      const res = await api.get("/articles/admin/pending", {
+        params: { limit: MAX_LIMIT },
+        skipErrorToast: true,
+      });
+      const { data, pagination } = res.data;
+      return { items: data, totalItems: pagination.totalItems };
     } catch (error) {
       console.error("Failed to fetch pending articles:", error);
       throw error;
     }
   };
 
-  // ✅ Approve article (admin only)
-  const approveArticle = async (id) => {
+  // ✅ Approve the reviewed version of an article (admin only)
+  const approveArticle = async (id, revision) => {
     try {
-      const res = await api.post(`/articles/${id}/approve`);
-      // Update local state
-      setArticles(
-        articles.map((article) =>
-          article._id === id ? res.data.article || res.data : article,
-        ),
-      );
+      const res = await api.post(`/articles/${id}/approve`, { revision });
+      reloadArticles();
       return res.data;
     } catch (error) {
       console.error("Failed to approve article:", error);
@@ -248,16 +320,14 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // ❌ Reject article (admin only)
-  const rejectArticle = async (id, reason) => {
+  // ❌ Reject the reviewed version of an article (admin only)
+  const rejectArticle = async (id, reason, revision) => {
     try {
-      const res = await api.post(`/articles/${id}/reject`, { reason });
-      // Update local state
-      setArticles(
-        articles.map((article) =>
-          article._id === id ? res.data.article || res.data : article,
-        ),
-      );
+      const res = await api.post(`/articles/${id}/reject`, {
+        reason,
+        revision,
+      });
+      reloadArticles();
       return res.data;
     } catch (error) {
       console.error("Failed to reject article:", error);
@@ -267,17 +337,21 @@ export function ArticleProvider({ children }) {
 
   // Fetch all slugs
   useEffect(() => {
+    let isCurrent = true;
     const getSlugs = async () => {
       try {
         const res = await api.get("/articles/slugs");
         const slugs = res.data.map((slugObject) => slugObject.slug);
-        setSlugs(slugs);
+        if (isCurrent) setSlugs(slugs);
       } catch (error) {
         console.log("Failed to fetch slugs", error);
       }
     };
     getSlugs();
-  }, []);
+    return () => {
+      isCurrent = false;
+    };
+  }, [listVersion]);
 
   // 🧾 All unique tags
   useEffect(() => {
@@ -305,13 +379,16 @@ export function ArticleProvider({ children }) {
     deleteArticle,
     getArticleBySlug,
     getArticleById,
+    getArticleForEditing,
     getArticlesByTag,
     getFeaturedArticles,
     getRelatedArticles,
     searchArticles,
     // Workflow functions
     getMyArticles,
+    getUserArticles,
     submitArticleForReview,
+    withdrawChanges,
     getPendingArticles,
     approveArticle,
     rejectArticle,
@@ -329,7 +406,6 @@ export function ArticleProvider({ children }) {
     pageSize,
     setPageSize,
     pagination,
-    fetchArticles,
     // Advanced filters
     featuredOnly,
     setFeaturedOnly,

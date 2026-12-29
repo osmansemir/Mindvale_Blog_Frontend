@@ -12,6 +12,7 @@ import {
   AlertDialogTrigger,
 } from "../ui/alert-dialog";
 import { ArrowUpCircle, Loader2, CheckCircle } from "lucide-react";
+import { getErrorMessage } from "../../api/errorMessage";
 import { useAuth } from "../../hooks/useAuth";
 
 /**
@@ -55,8 +56,10 @@ export default function UpgradeToAuthorButton({
     } catch (error) {
       console.error("Failed to upgrade to author:", error);
       setError(
-        error.response?.data?.message ||
-          "Failed to upgrade account. You may have hit the rate limit (3 per hour)."
+        getErrorMessage(
+          error,
+          "Failed to upgrade account. You may have hit the rate limit (3 per hour).",
+        ),
       );
     } finally {
       setIsLoading(false);
