@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp, signInAs } from "./support/app";
-import { listResponse, makeArticle } from "./support/data";
+import { listResponse, makeArticle, makeListArticle } from "./support/data";
 import { apiError, apiUrl, server } from "./support/server";
 
 const draft = makeArticle({
@@ -241,4 +241,26 @@ test("keeps the slug when the title stays the same", async () => {
 
   await expectEditorClosed();
   expect(saved[0].body.slug).toBe("my-own-slug");
+});
+
+test("doesn't show a new draft on the home page", async () => {
+  const published = makeListArticle({ title: "Already Online" });
+  serveDraft((body) =>
+    HttpResponse.json({ ...body, _id: "new-draft" }, { status: 201 }),
+  );
+  server.use(
+    http.get(apiUrl("/articles"), () =>
+      HttpResponse.json(listResponse([published])),
+    ),
+  );
+  const user = await writeArticle("CSS Grid");
+  await save(user);
+  await expectEditorClosed();
+
+  await user.click(screen.getAllByRole("link", { name: /home/i })[0]);
+
+  expect(
+    await screen.findByRole("link", { name: "Already Online" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("CSS Grid")).not.toBeInTheDocument();
 });
