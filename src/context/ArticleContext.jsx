@@ -109,32 +109,38 @@ export function ArticleProvider({ children }) {
   // ➕ Add a new article
   const addArticle = async (newArticle) => {
     try {
-      const res = await api.post("/articles/", newArticle);
-      setArticles([...articles, res.data]);
+      const res = await api.post("/articles", newArticle);
+      setArticles((current) => [...current, res.data]);
+      return res.data;
     } catch (error) {
       console.error("Failed to add article:", error);
+      throw error;
     }
   };
 
   // 🔄 Update existing article
+  // The status tells the results apart: 200 is saved, 202 waits for review
   const updateArticle = async (id, updatedData) => {
     try {
-      const res = await api.put(`/articles/edit/${id}`, updatedData);
-      setArticles(
-        articles.map((article) => (article._id === id ? res.data : article)),
+      const res = await api.put(`/articles/${id}`, updatedData);
+      setArticles((current) =>
+        current.map((article) => (article._id === id ? res.data : article)),
       );
+      return { status: res.status, article: res.data };
     } catch (error) {
       console.error("Failed to update article:", error);
+      throw error;
     }
   };
 
   // ❌ Delete article
   const deleteArticle = async (id) => {
     try {
-      await api.delete(`/articles/delete/${id}`);
-      setArticles(articles.filter((article) => article._id !== id));
+      await api.delete(`/articles/${id}`);
+      setArticles((current) => current.filter((article) => article._id !== id));
     } catch (error) {
       console.error("Failed to delete article:", error);
+      throw error;
     }
   };
 
@@ -150,6 +156,7 @@ export function ArticleProvider({ children }) {
       return data;
     } catch (error) {
       console.error("Article fetch failed", error);
+      throw error;
     }
   };
 

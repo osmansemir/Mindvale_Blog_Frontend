@@ -8,8 +8,8 @@ import { ArticleContext } from "../context/ArticleContext";
  * @property {Array} articles - List of all fetched articles
  * @property {boolean} loading - Whether articles are currently being fetched
  *
- * @property {Function} addArticle - Add a new article
- * @property {Function} updateArticle - Update an existing article
+ * @property {Function} addArticle - Add a new article, returns it
+ * @property {Function} updateArticle - Update an existing article, returns `{ status, article }` of the response
  * @property {Function} deleteArticle - Delete an article by ID
  *
  * @property {Function} getArticleBySlug - Get a single article by its slug
