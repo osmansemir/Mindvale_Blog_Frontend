@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useMarkdownEditor } from "@/hooks/useMarkdownEditor";
 import { useArticles } from "@/hooks/useArticles";
 import { useAuth } from "@/hooks/useAuth";
-import { generateSlug } from "@/lib/slug";
+import { generateSlug, isReservedSlug } from "@/lib/slug";
 import { toast } from "sonner";
 
 /** Tells what a successful save did, which depends on who edited what */
@@ -46,6 +46,16 @@ function MEForm({ children, className }) {
       setError(
         "title",
         { message: "Title must contain at least 3 letters (a-z) or digits" },
+        { shouldFocus: true },
+      );
+      return;
+    }
+    if (isReservedSlug(newSlug)) {
+      setError(
+        "title",
+        {
+          message: `The address "${newSlug}" is reserved. Add another word to the title.`,
+        },
         { shouldFocus: true },
       );
       return;
