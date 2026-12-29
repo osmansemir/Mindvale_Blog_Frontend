@@ -13,7 +13,7 @@ export function ArticleProvider({ children }) {
   // Search, filter, and pagination state
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState([]);
-  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortBy, setSortBy] = useState("publishedAt");
   const [sortOrder, setSortOrder] = useState("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -50,6 +50,11 @@ export function ArticleProvider({ children }) {
     setCurrentPage(1);
   }
 
+  // Only approved articles have a publish date to sort by
+  const showsUnpublished = !["all", "approved"].includes(statusFilter);
+  const apiSortBy =
+    sortBy === "publishedAt" && showsUnpublished ? "createdAt" : sortBy;
+
   // 🧠 Fetch all articles from the backend with filters
   const fetchArticles = async () => {
     setLoading(true);
@@ -59,7 +64,7 @@ export function ArticleProvider({ children }) {
       if (searchQuery) params.append("search", searchQuery);
       if (selectedTags.length > 0)
         params.append("tags", selectedTags.join(","));
-      if (sortBy) params.append("sortBy", sortBy);
+      if (sortBy) params.append("sortBy", apiSortBy);
       if (sortOrder) params.append("order", sortOrder);
       params.append("page", currentPage.toString());
       params.append("limit", pageSize.toString());

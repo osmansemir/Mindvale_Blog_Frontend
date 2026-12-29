@@ -44,7 +44,10 @@ function ArticlePage({ slug }) {
     <main className=" pt-8 pb-6 lg:pt-16 lg:pb-24 p-5 sm:p-16 antialiased overflow-y-auto">
       <div className="mx-auto sm:max-w-2xl w-full">
         {/* Article Content */}
-        <MarkdownDisplay markdown={article.markdown} />
+        <MarkdownDisplay
+          markdown={article.markdown}
+          language={article.language}
+        />
 
         {/* Article Metadata */}
         <ArticleMetadata article={article} />
