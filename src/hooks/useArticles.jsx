@@ -12,11 +12,11 @@ import { ArticleContext } from "../context/ArticleContext";
  * @property {Function} updateArticle - Update an existing article
  * @property {Function} deleteArticle - Delete an article by ID
  *
- * @property {Function} getArticleBySlug - Get a single article by its slug
+ * @property {Function} getArticleBySlug - Fetch a single article by its slug, with its full text
  * @property {Function} getArticleById - Get a single article by its ID
  * @property {Function} getArticlesByTag - Get articles that include a specific tag
  * @property {Function} getFeaturedArticles - Get all featured articles
- * @property {Function} getRelatedArticles - Get related articles based on tags
+ * @property {Function} getRelatedArticles - Fetch articles that share tags with an article
  * @property {Function} searchArticles - Search articles by keyword
  * @property {Function} getAllTags - Get all unique tags from current articles
  *

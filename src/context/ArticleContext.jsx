@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useCallback, useState, useEffect } from "react";
 import api from "../api/axios";
 
 // eslint-disable-next-line
@@ -138,9 +138,13 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // 🔍 Get single article by slug
-  const getArticleBySlug = (slug) =>
-    articles.find((article) => article.slug === slug);
+  // 🔍 Get single article by slug, with its full text. The caller shows errors.
+  const getArticleBySlug = useCallback(async (slug) => {
+    const res = await api.get(`/articles/${encodeURIComponent(slug)}`, {
+      skipErrorToast: true,
+    });
+    return res.data;
+  }, []);
 
   // 🔍 Get single article by id
   const getArticleById = async (id) => {
@@ -162,20 +166,25 @@ export function ArticleProvider({ children }) {
   // ⭐ Featured articles
   const getFeaturedArticles = () => articles.filter((a) => a.featured);
 
-  // 🧩 Related articles
-  const getRelatedArticles = (currentArticle, limit = 4) => {
-    const currentTags = new Set(currentArticle.tags);
-    const articlesWithScores = articles
-      .filter((a) => a._id !== currentArticle._id)
-      .map((a) => ({
-        ...a,
-        score: a.tags.filter((tag) => currentTags.has(tag)).length,
-      }))
-      .filter((a) => a.score > 0)
-      .sort((a, b) => b.score - a.score || new Date(b.date) - new Date(a.date))
+  // 🧩 Related articles, the ones with most shared tags first and the newest
+  // first among equals. The caller handles errors.
+  const getRelatedArticles = useCallback(async (currentArticle, limit = 4) => {
+    const { _id, tags = [] } = currentArticle;
+    // Without the filter, the API would return articles about anything
+    if (tags.length === 0) return [];
+
+    const res = await api.get("/articles", {
+      // The API can't sort by shared tags, so rank as many as it returns at once
+      params: { tags: tags.join(","), limit: 100 },
+      skipErrorToast: true,
+    });
+    const countSharedTags = (article) =>
+      article.tags.filter((tag) => tags.includes(tag)).length;
+    return res.data.data
+      .filter((article) => article._id !== _id)
+      .sort((a, b) => countSharedTags(b) - countSharedTags(a))
       .slice(0, limit);
-    return articlesWithScores;
-  };
+  }, []);
 
   // 🔎 Search
   const searchArticles = (query) => {
