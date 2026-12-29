@@ -45,7 +45,6 @@ export default function UsersList() {
       fetchUsers();
     } catch (error) {
       console.error("Failed to delete user:", error);
-      alert(error.response?.data?.message || "Failed to delete user");
     }
   };
 

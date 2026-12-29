@@ -1,5 +1,6 @@
 import { createContext, useState, useEffect } from "react";
 import api from "../api/axios";
+import { getErrorMessage } from "../api/errorMessage";
 
 //eslint-disable-next-line
 export const AuthContext = createContext();
@@ -69,10 +70,11 @@ export function AuthProvider({ children }) {
    */
   async function login(email, password) {
     try {
-      const response = await api.post("/auth/login", {
-        email,
-        password,
-      });
+      const response = await api.post(
+        "/auth/login",
+        { email, password },
+        { skipErrorToast: true },
+      );
 
       const { token: newToken } = response.data;
       const userData = toAccount(response.data.user);
@@ -88,11 +90,9 @@ export function AuthProvider({ children }) {
     } catch (error) {
       console.error("Sign In failed:", error);
 
-      const errorMessage =
-        error.response?.data?.message ||
-        "Sign In failed. Please check your credentials.";
-
-      throw new Error(errorMessage);
+      throw new Error(
+        getErrorMessage(error, "Sign In failed. Please try again."),
+      );
     }
   }
 
@@ -106,12 +106,11 @@ export function AuthProvider({ children }) {
    */
   async function register(name, email, password, role = "user") {
     try {
-      const response = await api.post("/auth/register", {
-        name,
-        email,
-        password,
-        role,
-      });
+      const response = await api.post(
+        "/auth/register",
+        { name, email, password, role },
+        { skipErrorToast: true },
+      );
 
       return {
         success: true,
@@ -120,12 +119,9 @@ export function AuthProvider({ children }) {
     } catch (error) {
       console.error("Sign Up failed:", error);
 
-      const errorMessage =
-        error.response?.data?.message ||
-        error.response?.data?.errors?.[0]?.message ||
-        "Sign Up failed. Please try again.";
-
-      throw new Error(errorMessage);
+      throw new Error(
+        getErrorMessage(error, "Sign Up failed. Please try again."),
+      );
     }
   }
 
@@ -212,7 +208,11 @@ export function AuthProvider({ children }) {
    */
   async function updateUserRole(userId, role) {
     try {
-      const response = await api.put(`/users/${userId}/role`, { role });
+      const response = await api.put(
+        `/users/${userId}/role`,
+        { role },
+        { skipErrorToast: true },
+      );
       return response.data;
     } catch (error) {
       console.error("Failed to update user role:", error);

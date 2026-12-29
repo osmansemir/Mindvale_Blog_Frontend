@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp } from "./support/app";
@@ -85,8 +85,6 @@ test("shows the API's message after too many requests", async () => {
 
   await signUp(user, "abcdefgh");
 
-  const notifications = await screen.findByRole("region", {
-    name: /notifications/i,
-  });
-  expect(await within(notifications).findByText(message)).toBeInTheDocument();
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(document.querySelector("[data-sonner-toast]")).toBeNull();
 });

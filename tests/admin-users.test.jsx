@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { renderApp, signInAs } from "./support/app";
 import { listResponse, makeListArticle, makeUser } from "./support/data";
 import { apiError, apiUrl, server } from "./support/server";
@@ -101,6 +101,51 @@ test("an admin can delete another account and change its role", async () => {
     screen.getByRole("button", { name: "Change Role" }),
   ).toBeInTheDocument();
   expect(screen.queryByText("You")).not.toBeInTheDocument();
+});
+
+test.each([
+  ["the list", "/admin/users", `Delete ${author.name}`],
+  ["their page", `/admin/users/${author._id}`, "Delete User"],
+])("shows a failed deletion of a user once, on %s", async (_, address, name) => {
+  signInAs("admin");
+  serveUsers(admin, author);
+  const message =
+    "Too many requests for this operation. Please try again later.";
+  server.use(
+    http.delete(apiUrl(`/users/${author._id}`), () => apiError(429, message)),
+  );
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  const alert = vi.spyOn(window, "alert").mockReturnValue();
+  onTestFinished(() => {
+    confirm.mockRestore();
+    alert.mockRestore();
+  });
+  const user = renderApp(address);
+
+  await user.click(await screen.findByRole("button", { name }));
+
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(alert).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name })).toBeInTheDocument();
+});
+
+test("shows a failed role change once, in the dialog", async () => {
+  signInAs("admin");
+  serveUsers(admin, author);
+  const message =
+    "Too many requests for this operation. Please try again later.";
+  server.use(
+    http.put(apiUrl(`/users/${author._id}/role`), () => apiError(429, message)),
+  );
+  const user = renderApp(`/admin/users/${author._id}`);
+
+  await user.click(await screen.findByRole("button", { name: "Change Role" }));
+  await user.click(screen.getByRole("combobox"));
+  await user.click(await screen.findByRole("option", { name: /^Admin/ }));
+  await user.click(screen.getByRole("button", { name: "Update Role" }));
+
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(document.querySelector("[data-sonner-toast]")).toBeNull();
 });
 
 test("shows up to 100 articles of a user with their status", async () => {

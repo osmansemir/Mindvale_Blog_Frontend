@@ -77,7 +77,6 @@ export default function UserDetail() {
       navigate("/admin/users");
     } catch (error) {
       console.error("Failed to delete user:", error);
-      alert(error.response?.data?.message || "Failed to delete user");
     }
   };
 
