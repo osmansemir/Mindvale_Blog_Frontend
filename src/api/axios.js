@@ -36,6 +36,12 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
+    // Requests with `skipErrorToast` have a caller that shows the failure
+    // itself. An expired session is always handled here.
+    if (error.config?.skipErrorToast && error.response?.status !== 401) {
+      return Promise.reject(error);
+    }
+
     // Handle different error status codes
     if (error.response) {
       const { status, data } = error.response;
