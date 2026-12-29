@@ -82,6 +82,7 @@ export default function AdminReviewQueue() {
           setSearchParams({}, { replace: true });
           fetchPendingArticles();
         }}
+        onReload={fetchPendingArticles}
       />
     );
   }
@@ -95,6 +96,13 @@ export default function AdminReviewQueue() {
           New articles and changes to published ones ({totalItems} waiting)
         </p>
       </div>
+
+      {openId && !openItem && (
+        <p role="status" className="rounded-md border bg-muted/50 p-3 text-sm">
+          The article you opened isn't in the queue. It may have been reviewed
+          already.
+        </p>
+      )}
 
       {/* Articles List */}
       {items.length === 0 ? (

@@ -266,10 +266,13 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // ❌ Reject article (admin only)
-  const rejectArticle = async (id, reason) => {
+  // ❌ Reject the reviewed version of an article (admin only)
+  const rejectArticle = async (id, reason, revision) => {
     try {
-      const res = await api.post(`/articles/${id}/reject`, { reason });
+      const res = await api.post(`/articles/${id}/reject`, {
+        reason,
+        revision,
+      });
       // Update local state
       setArticles(
         articles.map((article) =>

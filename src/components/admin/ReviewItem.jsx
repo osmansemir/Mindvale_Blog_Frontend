@@ -5,7 +5,14 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import MarkdownDisplay from "../article/MarkdownDisplay";
 import ApproveButton from "./ApproveButton";
+import RejectDialog from "./RejectDialog";
 import { useArticles } from "../../hooks/useArticles";
+
+/**
+ * The item is no longer what was read: 409 if it was edited, 400 if nothing is
+ * waiting any more, and 404 if it was deleted
+ */
+const OUTDATED_STATUSES = [400, 404, 409];
 
 /**
  * ReviewItem - An opened item of the review queue, with its full text and the
@@ -14,16 +21,19 @@ import { useArticles } from "../../hooks/useArticles";
  * @param {Object} props
  * @param {Object} props.item - Item of the loaded queue. Its `revision` goes with the decision.
  * @param {Function} props.onDecided - Callback after approving or rejecting
+ * @param {Function} props.onReload - Loads the queue again, and then this item
  */
-export default function ReviewItem({ item, onDecided }) {
+export default function ReviewItem({ item, onDecided, onReload }) {
   const { getArticleById } = useArticles();
   const [article, setArticle] = useState(null);
+  const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
-    getArticleById(item._id).then((loaded) => {
-      if (isCurrent) setArticle(loaded);
-    });
+    getArticleById(item._id).then(
+      (loaded) => isCurrent && setArticle(loaded),
+      () => isCurrent && setHasFailed(true),
+    );
     return () => {
       isCurrent = false;
     };
@@ -34,6 +44,9 @@ export default function ReviewItem({ item, onDecided }) {
     articleTitle: article?.title,
     revision: item.revision,
     onSuccess: onDecided,
+    onError: (error) => {
+      if (OUTDATED_STATUSES.includes(error.response?.status)) onReload();
+    },
   };
 
   return (
@@ -45,7 +58,14 @@ export default function ReviewItem({ item, onDecided }) {
         </Link>
       </Button>
 
-      {!article && (
+      {hasFailed && (
+        <div className="py-12 text-center space-y-4">
+          <p>The article couldn't be loaded.</p>
+          <Button onClick={onReload}>Try again</Button>
+        </div>
+      )}
+
+      {!article && !hasFailed && (
         <p role="status" className="py-12 text-center text-muted-foreground">
           Loading the article...
         </p>
@@ -58,6 +78,7 @@ export default function ReviewItem({ item, onDecided }) {
 
           <div className="flex flex-wrap gap-2 border-t pt-6">
             <ApproveButton {...decision} />
+            <RejectDialog {...decision} />
           </div>
         </>
       )}

@@ -21,28 +21,37 @@ import { toast } from "sonner";
  * @param {Object} props
  * @param {string} props.articleId - Article ID
  * @param {string} props.articleTitle - Article title (for confirmation)
+ * @param {string} props.revision - Revision of the version that was read
  * @param {Function} props.onSuccess - Callback after successful rejection
+ * @param {Function} props.onError - Callback with the error of a failed rejection
  */
-export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
+export default function RejectDialog({
+  articleId,
+  articleTitle,
+  revision,
+  onSuccess,
+  onError,
+}) {
   const { rejectArticle } = useArticles();
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+  const trimmedReason = reason.trim();
 
   const handleReject = async () => {
     // Validate reason (10-500 characters as per backend)
-    if (!reason.trim()) {
+    if (!trimmedReason) {
       setError("Rejection reason is required");
       return;
     }
 
-    if (reason.length < 10) {
+    if (trimmedReason.length < 10) {
       setError("Reason must be at least 10 characters");
       return;
     }
 
-    if (reason.length > 500) {
+    if (trimmedReason.length > 500) {
       setError("Reason must not exceed 500 characters");
       return;
     }
@@ -51,7 +60,7 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
     setError("");
 
     try {
-      await rejectArticle(articleId, reason);
+      await rejectArticle(articleId, trimmedReason, revision);
 
       toast.success(`Article "${articleTitle}" has been rejected. Feedback sent to author.`);
 
@@ -65,7 +74,8 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
       }
     } catch (error) {
       console.error("Failed to reject article:", error);
-      setError(error.response?.data?.message || "Failed to reject article");
+      // Error toast is handled by axios interceptor
+      onError?.(error);
     } finally {
       setIsLoading(false);
     }
@@ -112,7 +122,7 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
               className={error ? "border-red-500" : ""}
             />
             <FieldDescription>
-              {reason.length}/500 characters (minimum 10 required)
+              {trimmedReason.length}/500 characters (minimum 10 required)
             </FieldDescription>
             {error && <FieldError>{error}</FieldError>}
           </Field>
@@ -140,7 +150,7 @@ export default function RejectDialog({ articleId, articleTitle, onSuccess }) {
               e.preventDefault();
               handleReject();
             }}
-            disabled={isLoading || !reason.trim()}
+            disabled={isLoading || !trimmedReason}
             className="gap-2"
             type="button"
           >
