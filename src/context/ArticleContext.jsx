@@ -9,6 +9,9 @@ export function ArticleProvider({ children }) {
   const [slugs, setSlugs] = useState([]);
   const [allTags, setAllTags] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Raised by every action that can change which articles are listed
+  const [listVersion, setListVersion] = useState(0);
+  const reloadArticles = () => setListVersion((version) => version + 1);
 
   // Search, filter, and pagination state
   const [searchQuery, setSearchQuery] = useState("");
@@ -85,7 +88,12 @@ export function ArticleProvider({ children }) {
 
       // Update pagination if available
       if (res.data.pagination) {
+        const { totalPages } = res.data.pagination;
         setPagination(res.data.pagination);
+        // Deleting can empty the last page
+        if (totalPages > 0 && currentPage > totalPages) {
+          setCurrentPage(totalPages);
+        }
       }
     } catch (error) {
       console.error("Failed to fetch articles:", error);
@@ -109,6 +117,7 @@ export function ArticleProvider({ children }) {
     startDate,
     endDate,
     statusFilter,
+    listVersion,
   ]);
 
   // ➕ Add a new article. It is a draft, so it doesn't join the public list.
@@ -127,9 +136,7 @@ export function ArticleProvider({ children }) {
   const updateArticle = async (id, updatedData) => {
     try {
       const res = await api.put(`/articles/${id}`, updatedData);
-      setArticles((current) =>
-        current.map((article) => (article._id === id ? res.data : article)),
-      );
+      reloadArticles();
       return { status: res.status, article: res.data };
     } catch (error) {
       console.error("Failed to update article:", error);
@@ -141,7 +148,7 @@ export function ArticleProvider({ children }) {
   const deleteArticle = async (id) => {
     try {
       await api.delete(`/articles/${id}`);
-      setArticles((current) => current.filter((article) => article._id !== id));
+      reloadArticles();
     } catch (error) {
       console.error("Failed to delete article:", error);
       throw error;
@@ -246,14 +253,7 @@ export function ArticleProvider({ children }) {
   const submitArticleForReview = async (id) => {
     try {
       const res = await api.post(`/articles/${id}/submit`);
-      // Update local state
-      setArticles(
-        articles.map((article) =>
-          article._id === id
-            ? { ...article, status: "pending", submittedAt: new Date() }
-            : article,
-        ),
-      );
+      reloadArticles();
       return res.data;
     } catch (error) {
       console.error("Failed to submit article:", error);
@@ -282,12 +282,7 @@ export function ArticleProvider({ children }) {
   const approveArticle = async (id, revision) => {
     try {
       const res = await api.post(`/articles/${id}/approve`, { revision });
-      // Update local state
-      setArticles(
-        articles.map((article) =>
-          article._id === id ? res.data.article || res.data : article,
-        ),
-      );
+      reloadArticles();
       return res.data;
     } catch (error) {
       console.error("Failed to approve article:", error);
@@ -302,12 +297,7 @@ export function ArticleProvider({ children }) {
         reason,
         revision,
       });
-      // Update local state
-      setArticles(
-        articles.map((article) =>
-          article._id === id ? res.data.article || res.data : article,
-        ),
-      );
+      reloadArticles();
       return res.data;
     } catch (error) {
       console.error("Failed to reject article:", error);
