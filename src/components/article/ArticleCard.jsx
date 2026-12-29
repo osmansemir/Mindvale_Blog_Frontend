@@ -12,7 +12,7 @@ import PublishedInfo from "./PublishedInfo";
  *
  * @param {Object} props
  * @param {Object} props.article - Article object
- * @param {boolean} [props.lead] - The big poster that opens the first page
+ * @param {boolean} [props.lead] - The wide poster that opens the first page
  */
 function ArticleCard({ article, lead = false }) {
   const family = familyOf(article.tags);
@@ -25,7 +25,7 @@ function ArticleCard({ article, lead = false }) {
         "group relative flex min-h-56 flex-col justify-between gap-6 p-5 sm:p-6 transition-transform focus-within:-translate-y-1 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         familyClasses(family),
         !family && "border-2 border-foreground dark:border-border",
-        lead && "md:col-span-2 md:row-span-2 md:min-h-[30rem] lg:p-8",
+        lead && "sm:col-span-full sm:min-h-80 lg:p-10",
       )}
     >
       <p className="text-sm font-semibold">{family?.label ?? "Mindvale"}</p>
@@ -34,7 +34,9 @@ function ArticleCard({ article, lead = false }) {
         <HeadingTag
           className={cn(
             "poster-title break-words",
-            lead ? "text-4xl sm:text-5xl lg:text-6xl" : "text-2xl sm:text-[1.75rem]",
+            lead
+              ? "max-w-5xl text-4xl sm:text-6xl lg:text-7xl"
+              : "text-2xl sm:text-[1.75rem]",
           )}
         >
           <Link

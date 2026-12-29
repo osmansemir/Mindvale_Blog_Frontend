@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Button } from "../components/ui/button";
+import { useArticles } from "../hooks/useArticles";
 import { ClipboardCheck, FileText, PenSquare, Users } from "lucide-react";
 import {
   Card,
@@ -44,13 +47,56 @@ const TILE_COLOURS = [
 
 /** Admin Dashboard - the starting point of every admin page */
 function Admin() {
+  const { getPendingArticles } = useArticles();
+  // What waits for review. The page works without it, so a failure hides it.
+  const [queue, setQueue] = useState(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    getPendingArticles().then(
+      (loaded) => isCurrent && setQueue(loaded),
+      () => {},
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <main className="container mx-auto px-4 py-8 max-w-4xl">
-      <h1 className="poster-title text-4xl sm:text-5xl">Admin Dashboard</h1>
-      <p className="text-muted-foreground mt-1">
-        Everything you look after on Mindvale
-      </p>
-      <ul className="grid gap-4 sm:grid-cols-2 mt-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 py-8 sm:px-8">
+      <div>
+        <h1 className="poster-title text-4xl sm:text-5xl">Admin Dashboard</h1>
+        <p className="mt-2 text-muted-foreground">
+          Everything you look after on Mindvale
+        </p>
+      </div>
+
+      {queue && (
+        <section
+          aria-label="Waiting for review"
+          className="flex flex-col gap-4 border-2 border-foreground bg-work p-5 text-work-foreground sm:flex-row sm:items-center"
+        >
+          <div className="flex-1">
+            <p className="poster-title text-3xl">
+              {queue.totalItems === 0
+                ? "Nothing waits for review"
+                : `${queue.totalItems} waiting for review`}
+            </p>
+            {queue.items[0] && (
+              <p className="mt-2 text-sm">Next up: {queue.items[0].title}</p>
+            )}
+          </div>
+          {queue.totalItems > 0 && (
+            <Button asChild>
+              <Link to={`/admin/review-queue?article=${queue.items[0]._id}`}>
+                Open the queue
+              </Link>
+            </Button>
+          )}
+        </section>
+      )}
+
+      <ul className="grid gap-4 sm:grid-cols-2">
         {SECTIONS.map(({ to, title, description, icon }, index) => {
           const Icon = icon;
           const colour = TILE_COLOURS[index % TILE_COLOURS.length];

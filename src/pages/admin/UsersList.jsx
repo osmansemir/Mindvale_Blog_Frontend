@@ -2,15 +2,25 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { getErrorMessage } from "../../api/errorMessage";
 import { useAuth } from "../../hooks/useAuth";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
-import { Users, Eye, Trash2, Shield, UserCog } from "lucide-react";
+import { Users, Eye, Trash2, Shield, Search } from "lucide-react";
+import { Input } from "../../components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
 
 export default function UsersList() {
   const { getAllUsers, deleteUser, user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -91,94 +101,131 @@ export default function UsersList() {
     );
   }
 
+  const needle = query.trim().toLowerCase();
+  const shownUsers = users.filter(
+    (user) =>
+      (roleFilter === "all" || user.role === roleFilter) &&
+      (!needle ||
+        user.name?.toLowerCase().includes(needle) ||
+        user.email?.toLowerCase().includes(needle)),
+  );
+
   return (
-    <div className="container mx-auto px-4 py-8 space-y-6">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-8 sm:px-8">
       {/* Header */}
-      <div>
-        <h1 className="poster-title flex items-center gap-3 text-4xl sm:text-5xl">
-          <Users className="size-9 shrink-0" aria-hidden="true" />
-          User Management
-        </h1>
-        <p className="text-muted-foreground">
-          Manage user accounts and permissions ({users.length} total users)
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="poster-title flex items-center gap-3 text-4xl sm:text-5xl">
+            <Users className="size-9 shrink-0" aria-hidden="true" />
+            User Management
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            Manage user accounts and permissions ({users.length} total users)
+          </p>
+        </div>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <div className="relative sm:w-64">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Search by name or email"
+              placeholder="Search by name or email"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="rounded-full pl-9"
+            />
+          </div>
+          <Select value={roleFilter} onValueChange={setRoleFilter}>
+            <SelectTrigger aria-label="Role" className="w-full sm:w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All roles</SelectItem>
+              <SelectItem value="admin">Admins</SelectItem>
+              <SelectItem value="author">Authors</SelectItem>
+              <SelectItem value="user">Readers</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {/* Users Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {users.map((user) => (
-          <Card key={user._id} className="min-w-0">
-            <CardHeader>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <CardTitle className="flex flex-wrap items-center gap-2 text-lg break-words">
-                    {user.name}
-                    {user._id === currentUser?._id && (
-                      <span className="rounded-full bg-work px-2 py-0.5 text-xs text-work-foreground">
-                        You
-                      </span>
-                    )}
-                  </CardTitle>
-                  <CardDescription className="break-all">
-                    {user.email}
-                  </CardDescription>
-                </div>
-                <div className="flex flex-col items-end gap-2">
+      {/* One row per person: a table on wide screens, stacked on phones */}
+      {shownUsers.length > 0 && (
+        <div className="border-2 border-foreground bg-card dark:border-border">
+          <div
+            aria-hidden="true"
+            className="hidden grid-cols-[2fr_3fr_7rem_7rem_11rem] gap-4 border-b-2 border-foreground px-4 py-3 text-xs font-bold md:grid dark:border-border"
+          >
+            <span>Name</span>
+            <span>Email</span>
+            <span>Role</span>
+            <span>Joined</span>
+            <span className="text-right">Actions</span>
+          </div>
+          <ul>
+            {shownUsers.map((user) => (
+              <li
+                key={user._id}
+                className="flex min-w-0 flex-col gap-2 border-b-2 border-foreground px-4 py-3 last:border-b-0 md:grid md:grid-cols-[2fr_3fr_7rem_7rem_11rem] md:items-center md:gap-4 dark:border-border"
+              >
+                <span className="flex min-w-0 flex-wrap items-center gap-2 font-semibold break-words">
+                  {user.name}
+                  {user._id === currentUser?._id && (
+                    <span className="rounded-full bg-work px-2 py-0.5 text-xs text-work-foreground">
+                      You
+                    </span>
+                  )}
+                </span>
+                <span className="min-w-0 text-sm break-all text-muted-foreground">
+                  {user.email}
+                </span>
+                <span>
                   <span
-                    className={`flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-xs font-semibold ${getRoleBadgeColor(user.role)}`}
+                    className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-xs font-semibold ${getRoleBadgeColor(user.role)}`}
                   >
-                    <Shield className="h-3 w-3" />
+                    <Shield className="h-3 w-3" aria-hidden="true" />
                     {user.role}
                   </span>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {/* User Info */}
-                <div className="text-sm space-y-1">
-                  <p className="text-muted-foreground">
-                    Joined: {new Date(user.createdAt).toLocaleDateString()}
-                  </p>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex gap-2 pt-2">
-                  <Button asChild variant="outline" size="sm" className="flex-1">
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  <span className="md:sr-only">Joined: </span>
+                  {new Date(user.createdAt).toLocaleDateString()}
+                </span>
+                <span className="flex gap-2 md:justify-end">
+                  <Button asChild variant="outline" size="sm">
                     <Link to={`/admin/users/${user._id}`}>
-                      <Eye className="mr-2 h-4 w-4" />
+                      <Eye className="h-4 w-4" aria-hidden="true" />
                       View
                     </Link>
                   </Button>
-
                   {user._id !== currentUser?._id && (
                     <Button
-                      variant="destructive"
-                      size="sm"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-destructive"
                       aria-label={`Delete ${user.name}`}
                       onClick={() => handleDelete(user._id)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {users.length === 0 && (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <Users className="h-16 w-16 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No users found</h3>
-            <p className="text-muted-foreground text-center">
-              There are no users in the system.
-            </p>
-          </CardContent>
-        </Card>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-    </div>
+
+      {shownUsers.length === 0 && (
+        <div className="flex flex-col items-center gap-2 border-2 border-foreground bg-card py-12 text-center dark:border-border">
+          <h3 className="poster-title text-2xl">No users found</h3>
+          <p className="text-muted-foreground">
+            {users.length === 0
+              ? "There are no users in the system."
+              : "Nobody matches this search and role."}
+          </p>
+        </div>
+      )}
+    </main>
   );
 }

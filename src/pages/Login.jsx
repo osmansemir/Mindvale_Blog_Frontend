@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import AuthLayout from "../components/auth/AuthLayout";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -56,13 +57,7 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-4 py-12">
-      <Link
-        to="/"
-        className="text-3xl font-extrabold tracking-tight outline-none focus-visible:underline"
-      >
-        Mindvale
-      </Link>
+    <AuthLayout tone="tech" headline="Personal stories, in big letters.">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="poster-title text-4xl">Sign In</CardTitle>
@@ -137,6 +132,6 @@ export default function Login() {
           </CardFooter>
         </form>
       </Card>
-    </div>
+    </AuthLayout>
   );
 }

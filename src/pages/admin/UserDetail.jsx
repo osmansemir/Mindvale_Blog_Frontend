@@ -84,12 +84,11 @@ export default function UserDetail() {
   const getRoleBadgeColor = (role) => {
     switch (role) {
       case "admin":
-        return "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400";
+        return "border-2 border-foreground bg-primary text-primary-foreground";
       case "author":
-        return "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400";
-      case "user":
+        return "border-2 border-foreground bg-tech text-tech-foreground";
       default:
-        return "bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400";
+        return "border-2 border-foreground bg-card text-foreground";
     }
   };
 
@@ -128,7 +127,7 @@ export default function UserDetail() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 space-y-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6 px-5 py-8 sm:px-8">
       {/* Header with Back Button */}
       <div className="flex items-center justify-between">
         <Button variant="ghost" onClick={() => navigate("/admin/users")}>
@@ -154,11 +153,11 @@ export default function UserDetail() {
         <CardHeader>
           <div className="flex items-start justify-between">
             <div>
-              <CardTitle className="text-2xl flex items-center gap-2">
+              <CardTitle className="poster-title flex flex-wrap items-center gap-2 text-3xl break-words">
                 <User className="h-6 w-6" />
                 {user.name}
                 {user._id === currentUser?._id && (
-                  <span className="text-sm bg-primary/10 text-primary px-3 py-1 rounded-md">
+                  <span className="rounded-full bg-work px-3 py-1 text-sm text-work-foreground">
                     You
                   </span>
                 )}
@@ -168,7 +167,7 @@ export default function UserDetail() {
               </CardDescription>
             </div>
             <span
-              className={`text-sm px-3 py-1 rounded-md font-medium flex items-center gap-1 ${getRoleBadgeColor(user.role)}`}
+              className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold ${getRoleBadgeColor(user.role)}`}
             >
               <Shield className="h-4 w-4" />
               {user.role.toUpperCase()}
@@ -183,7 +182,7 @@ export default function UserDetail() {
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span>{user.email}</span>
+                  <span className="break-all">{user.email}</span>
                 </div>
               </div>
             </div>

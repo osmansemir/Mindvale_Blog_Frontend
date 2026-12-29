@@ -85,31 +85,60 @@ export default function AdminReviewQueue() {
   // never older than the item's revision
   if (openItem) {
     return (
-      <ReviewItem
-        key={openItem._id}
-        item={openItem}
-        unsentReason={unsentReasons[openItem._id]}
-        onUnsentReason={(reason) =>
-          setUnsentReasons((current) => ({
-            ...current,
-            [openItem._id]: reason,
-          }))
-        }
-        onDecided={() => {
-          setUnsentReasons((current) => ({
-            ...current,
-            [openItem._id]: undefined,
-          }));
-          setSearchParams({}, { replace: true });
-          fetchPendingArticles();
-        }}
-        onReload={fetchPendingArticles}
-      />
+      <div className="mx-auto flex w-full max-w-7xl gap-8 lg:px-8">
+        {/* The rest of the queue stays in view on wide screens */}
+        <nav
+          aria-label="Waiting for review"
+          className="hidden w-72 shrink-0 border-r-2 border-foreground py-8 pr-6 lg:block dark:border-border"
+        >
+          <p className="poster-title mb-4 text-2xl">Waiting ({totalItems})</p>
+          <ul className="flex flex-col gap-2">
+            {items.map((item) => (
+              <li key={item._id}>
+                <Link
+                  to={`?article=${item._id}`}
+                  aria-current={item._id === openItem._id ? "page" : undefined}
+                  className={`block border-2 border-foreground p-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${item._id === openItem._id ? "bg-work text-work-foreground" : "bg-card hover:bg-accent dark:border-border"}`}
+                >
+                  <span className="block font-bold break-words">
+                    {item.title}
+                  </span>
+                  <span className="text-xs">
+                    {REVIEW_TYPE_LABELS[item.reviewType]}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-w-0 flex-1">
+          <ReviewItem
+            key={openItem._id}
+            item={openItem}
+            unsentReason={unsentReasons[openItem._id]}
+            onUnsentReason={(reason) =>
+              setUnsentReasons((current) => ({
+                ...current,
+                [openItem._id]: reason,
+              }))
+            }
+            onDecided={() => {
+              setUnsentReasons((current) => ({
+                ...current,
+                [openItem._id]: undefined,
+              }));
+              setSearchParams({}, { replace: true });
+              fetchPendingArticles();
+            }}
+            onReload={fetchPendingArticles}
+          />
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-5 py-8 sm:px-8">
       {/* Header */}
       <div>
         <h1 className="poster-title text-4xl sm:text-5xl">Review Queue</h1>
@@ -144,7 +173,7 @@ export default function AdminReviewQueue() {
               key={article._id}
               role="article"
               aria-labelledby={`title-${article._id}`}
-              className="border-l-4 border-l-yellow-500"
+              className="gap-4"
             >
               <CardHeader>
                 <div className="flex justify-between items-start gap-4">
@@ -157,8 +186,11 @@ export default function AdminReviewQueue() {
                         {article.title}
                       </CardTitle>
                       <Badge
-                        variant={
-                          article.reviewType === "new" ? "primary" : "outline"
+                        variant="outline"
+                        className={
+                          article.reviewType === "new"
+                            ? "bg-places text-places-foreground"
+                            : "bg-work text-work-foreground"
                         }
                       >
                         {REVIEW_TYPE_LABELS[article.reviewType]}
