@@ -112,7 +112,7 @@ export default function AdminReviewQueue() {
     <div className="container mx-auto px-4 py-8 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold">Review Queue</h1>
+        <h1 className="poster-title text-4xl sm:text-5xl">Review Queue</h1>
         <p className="text-muted-foreground">
           New articles and changes to published ones ({totalItems} waiting)
         </p>

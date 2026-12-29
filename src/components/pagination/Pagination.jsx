@@ -34,6 +34,7 @@ export default function Pagination() {
         onClick={() => setCurrentPage(1)}
         disabled={!hasPrevPage}
         className="hidden sm:flex"
+        aria-label="First page"
       >
         <ChevronsLeft className="h-4 w-4" />
       </Button>
@@ -46,7 +47,7 @@ export default function Pagination() {
         disabled={!hasPrevPage}
       >
         <ChevronLeft className="h-4 w-4" />
-        <span className="hidden sm:inline ml-1">Previous</span>
+        <span className="sr-only sm:not-sr-only">Previous</span>
       </Button>
 
       {/* Page Numbers */}
@@ -100,7 +101,7 @@ export default function Pagination() {
         onClick={() => setCurrentPage(currentPage + 1)}
         disabled={!hasNextPage}
       >
-        <span className="hidden sm:inline mr-1">Next</span>
+        <span className="sr-only sm:not-sr-only">Next</span>
         <ChevronRight className="h-4 w-4" />
       </Button>
 
@@ -111,6 +112,7 @@ export default function Pagination() {
         onClick={() => setCurrentPage(totalPages)}
         disabled={!hasNextPage}
         className="hidden sm:flex"
+        aria-label="Last page"
       >
         <ChevronsRight className="h-4 w-4" />
       </Button>

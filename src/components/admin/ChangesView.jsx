@@ -36,7 +36,7 @@ export default function ChangesView({ article }) {
   return (
     <>
       <header className="space-y-3">
-        <h1 className="text-3xl font-bold break-words">
+        <h1 className="poster-title text-4xl break-words">
           Changes to "{article.title}"
         </h1>
         <p className="text-sm text-muted-foreground break-words">

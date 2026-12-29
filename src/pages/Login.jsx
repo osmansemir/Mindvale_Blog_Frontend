@@ -56,10 +56,16 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-4 py-12">
+      <Link
+        to="/"
+        className="text-3xl font-extrabold tracking-tight outline-none focus-visible:underline"
+      >
+        Mindvale
+      </Link>
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Sign In</CardTitle>
+          <CardTitle className="poster-title text-4xl">Sign In</CardTitle>
           <CardDescription>
             Enter your credentials to access your account
           </CardDescription>

@@ -34,10 +34,10 @@ export default function RelatedArticles({ currentArticle, limit = 3 }) {
 
   return (
     <div className="mt-12">
-      <h2 className="text-2xl font-bold mb-6">Related Articles</h2>
+      <h2 className="poster-title mb-6 text-3xl">Related articles</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {relatedArticles.map((article) => (
-          <Card key={article._id} className="hover:shadow-lg transition-shadow">
+          <Card key={article._id} className="transition-transform hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
             <CardHeader>
               <CardTitle className="text-base line-clamp-2">
                 <Link

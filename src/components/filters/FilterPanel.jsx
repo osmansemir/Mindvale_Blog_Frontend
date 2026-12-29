@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { DatePicker } from "@/components/ui/DatePicker";
-import { useBreakpoints } from "@/hooks/useBreakpoints";
 
 /**
  * FilterPanel - Advanced filtering options for articles
@@ -27,7 +26,6 @@ import { useBreakpoints } from "@/hooks/useBreakpoints";
  */
 export default function FilterPanel() {
   const { user } = useAuth();
-  const breakpoint = useBreakpoints();
 
   const {
     featuredOnly,
@@ -57,27 +55,26 @@ export default function FilterPanel() {
   };
 
   return (
-    <div className="border shadow-xs h-9 text-sm rounded-lg p-0 relative flex items-center w-16 md:flex-1">
+    <div className="relative flex h-10 flex-1 items-center gap-1 rounded-full border-2 border-foreground bg-card text-sm font-semibold sm:w-36 sm:flex-none dark:border-border">
       {/* Filter panel trigger */}
       <Popover>
-        <PopoverTrigger className="flex items-center  h-full gap-2 justify-around w-full">
-          <Filter className="size-4 ml-2 sm:mx-2 align-center" />
-          {breakpoint !== "zero" && breakpoint !== "sm" && (
-            <div className="flex-grow text-left align-bottom">Filters</div>
-          )}
-          <ChevronDown className="size-4 mx-2" />
-          {hasActiveFilters && (
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={handleClearAll}
-              className="size-7 mx-1 text-xs"
-            >
-              <X name="Clear all" className="size-4" />
-            </Button>
-          )}
+        <PopoverTrigger className="flex h-full w-full items-center justify-between gap-2 rounded-full px-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <Filter className="size-4" aria-hidden="true" />
+          <span className="flex-grow text-left">Filters</span>
+          <ChevronDown className="size-4" aria-hidden="true" />
         </PopoverTrigger>
-        <PopoverContent className="flex flex-col gap-4 sm:w-80 w-40">
+        {hasActiveFilters && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={handleClearAll}
+            aria-label="Clear all filters"
+            className="mr-0.5"
+          >
+            <X className="size-4" />
+          </Button>
+        )}
+        <PopoverContent align="end" className="flex w-72 flex-col gap-4 sm:w-80">
           <LoadAuthors load={loadAuthors} />
           {/* Featured Filter */}
           <div className="flex gap-2">

@@ -52,12 +52,11 @@ export default function UsersList() {
   const getRoleBadgeColor = (role) => {
     switch (role) {
       case "admin":
-        return "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400";
+        return "border-foreground bg-primary text-primary-foreground";
       case "author":
-        return "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400";
-      case "user":
+        return "border-foreground bg-tech text-tech-foreground";
       default:
-        return "bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400";
+        return "border-foreground bg-card text-foreground";
     }
   };
 
@@ -96,8 +95,8 @@ export default function UsersList() {
     <div className="container mx-auto px-4 py-8 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Users className="h-8 w-8" />
+        <h1 className="poster-title flex items-center gap-3 text-4xl sm:text-5xl">
+          <Users className="size-9 shrink-0" aria-hidden="true" />
           User Management
         </h1>
         <p className="text-muted-foreground">
@@ -108,23 +107,25 @@ export default function UsersList() {
       {/* Users Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {users.map((user) => (
-          <Card key={user._id} className="hover:shadow-lg transition-shadow">
+          <Card key={user._id} className="min-w-0">
             <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <CardTitle className="text-lg flex items-center gap-2">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <CardTitle className="flex flex-wrap items-center gap-2 text-lg break-words">
                     {user.name}
                     {user._id === currentUser?._id && (
-                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-md">
+                      <span className="rounded-full bg-work px-2 py-0.5 text-xs text-work-foreground">
                         You
                       </span>
                     )}
                   </CardTitle>
-                  <CardDescription>{user.email}</CardDescription>
+                  <CardDescription className="break-all">
+                    {user.email}
+                  </CardDescription>
                 </div>
                 <div className="flex flex-col items-end gap-2">
                   <span
-                    className={`text-xs px-2 py-1 rounded-md font-medium flex items-center gap-1 ${getRoleBadgeColor(user.role)}`}
+                    className={`flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-xs font-semibold ${getRoleBadgeColor(user.role)}`}
                   >
                     <Shield className="h-3 w-3" />
                     {user.role}

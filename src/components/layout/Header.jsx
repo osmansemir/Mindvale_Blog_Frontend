@@ -36,15 +36,20 @@ function Header() {
   // };
 
   return (
-    <div className="flex items-center p-5 sm:px-14 sticky top-0 z-10 h-24 w-full bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
-      <div className="flex gap-4  justify-between items-center w-full ">
+    <header className="sticky top-0 z-20 flex h-18 w-full items-center border-b-2 border-foreground bg-background px-5 sm:px-8 lg:px-12 dark:border-border">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4">
         <div className=" flex gap-4">
-          <Link className="flex justify-center items-center gap-2" to="/">
+          <Link
+            className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            to="/"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               id="svg1"
-              width="24"
-              height="24"
+              width="30"
+              height="30"
+              className="text-tech"
+              aria-hidden="true"
               version="1.1"
               viewBox="0 0 306.885 302.717"
             >
@@ -57,25 +62,25 @@ function Header() {
                 ></path>
               </g>
             </svg>
-            <span className="inline-block text-md">Mindvale</span>
+            <span className="text-2xl font-extrabold tracking-tight">Mindvale</span>
           </Link>
         </div>
-        <div className="flex items-center gap-4 justify-self-end">
+        <div className="flex items-center gap-2 sm:gap-3">
           <RoleGuard allowedRoles={["author", "admin"]}>
-            <Link className="" to="/articles/new">
-              <Button className="font-bold">
-                <PencilLine />
-                Write
-              </Button>
-            </Link>
+            <Button asChild>
+              <Link to="/articles/new">
+                <PencilLine aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Write</span>
+              </Link>
+            </Button>
           </RoleGuard>
           <ModeToggle />
           {!isAuthenticated ? (
             <div className="flex items-center gap-2">
-              <Button asChild variant="ghost" size="sm">
+              <Button asChild variant="outline" size="sm">
                 <Link to="/sign-in">Sign In</Link>
               </Button>
-              <Button asChild variant="default" size="sm">
+              <Button asChild variant="default" size="sm" className="hidden sm:inline-flex">
                 <Link to="/sign-up">Sign Up</Link>
               </Button>
             </div>
@@ -84,7 +89,7 @@ function Header() {
           )}
         </div>
       </div>
-    </div>
+    </header>
   );
 }
 
