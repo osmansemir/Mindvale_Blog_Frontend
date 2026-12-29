@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import tailwindcss from "@tailwindcss/vite";
@@ -16,4 +16,13 @@ export default defineConfig({
     },
   },
   server: { allowedHosts: ["nzwft-91-73-11-232.a.free.pinggy.link"] },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./tests/support/setup.js",
+    // Worktrees are other checkouts with their own copy of the tests
+    exclude: [...configDefaults.exclude, ".claude/worktrees/**"],
+    maxWorkers: 4,
+    // The address of the pages in jsdom, so that requests are same-origin
+    env: { VITE_API_BASE_URL: "http://localhost:3000/api" },
+  },
 });
