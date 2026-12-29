@@ -122,9 +122,9 @@ export default function MyArticles() {
   return (
     <div className="container mx-auto px-4 py-8 space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">My Articles</h1>
+          <h1 className="poster-title text-4xl sm:text-5xl">My Articles</h1>
           <p className="text-muted-foreground">
             Manage your articles and track their status
           </p>
@@ -138,15 +138,17 @@ export default function MyArticles() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 border-b overflow-x-auto">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         {filterTabs.map((tab) => (
           <button
             key={tab.value}
+            type="button"
+            aria-pressed={filter === tab.value}
             onClick={() => setFilter(tab.value)}
-            className={`shrink-0 px-4 py-2 font-medium text-sm transition-colors border-b-2 ${
+            className={`h-10 shrink-0 rounded-full border-2 border-foreground px-4 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
               filter === tab.value
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground"
+                : "bg-card text-foreground hover:bg-accent dark:border-border"
             }`}
           >
             {tab.label}

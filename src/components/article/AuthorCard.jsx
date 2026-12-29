@@ -41,15 +41,15 @@ export default function AuthorCard({ author }) {
         <div className="flex items-start gap-2">
           {/* Avatar */}
           <div className="flex-shrink-0">
-            <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
-              <span className="text-xl font-semibold text-primary">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-work text-work-foreground">
+              <span className="text-xl font-extrabold">
                 {getInitials(author.name)}
               </span>
             </div>
           </div>
 
           {/* Author Info */}
-          <div className="flex-1 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-lg font-semibold">{author.name}</h3>
               {user?.role === "admin" && author.role && (
@@ -61,9 +61,9 @@ export default function AuthorCard({ author }) {
             </div>
 
             {user?.role === "admin" && author.email && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Mail className="h-4 w-4" />
-                {author.email}
+              <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                <Mail className="h-4 w-4 shrink-0" />
+                <span className="break-all">{author.email}</span>
               </div>
             )}
 

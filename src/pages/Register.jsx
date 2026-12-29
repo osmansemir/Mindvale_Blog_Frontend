@@ -123,10 +123,16 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-4 py-12">
+      <Link
+        to="/"
+        className="text-3xl font-extrabold tracking-tight outline-none focus-visible:underline"
+      >
+        Mindvale
+      </Link>
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Create Account</CardTitle>
+          <CardTitle className="poster-title text-4xl">Create Account</CardTitle>
           <CardDescription>
             Sign Up to start creating and sharing articles
           </CardDescription>

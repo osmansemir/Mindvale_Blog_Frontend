@@ -204,7 +204,7 @@ test("shows related articles, the ones with most shared tags first", async () =>
   renderApp("/articles/getting-started-with-nodejs");
 
   const heading = await screen.findByRole("heading", {
-    name: "Related Articles",
+    name: "Related articles",
   });
   expect(
     within(heading.parentElement)
@@ -236,7 +236,7 @@ test.each([
     screen.getByText("Node.js runs JavaScript on the server."),
   ).toBeInTheDocument();
   expect(
-    screen.queryByRole("heading", { name: "Related Articles" }),
+    screen.queryByRole("heading", { name: "Related articles" }),
   ).not.toBeInTheDocument();
   expect(document.querySelector("[data-sonner-toast]")).toBeNull();
 });

@@ -42,7 +42,7 @@ export default function SortDropdown() {
   };
 
   return (
-    <div className="flex items-start gap-2 w-16 md:flex-1">
+    <div className="flex flex-1 items-start gap-2 sm:w-44 sm:flex-none">
       <Select value={currentValue} onValueChange={handleChange}>
         <SelectTrigger className="w-full">
           <SelectValue placeholder="Sort by..." />

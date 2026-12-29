@@ -1,5 +1,6 @@
 import { Scroll } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { Hourglass } from "lucide-react";
 import { BookOpenCheck } from "lucide-react";
 import { BookX } from "lucide-react";
@@ -9,22 +10,22 @@ export default function StatusBadge({ status, label, className }) {
   const statusConfig = {
     draft: {
       label: "Draft",
-      variant: "primary",
+      className: "bg-card",
       icon: <Scroll className="size-3 mr-2" />,
     },
     pending: {
       label: "Pending Review",
-      variant: "secondary",
+      className: "bg-work text-work-foreground",
       icon: <Hourglass className="size-3 mr-2" />,
     },
     approved: {
       label: "Approved",
-      variant: "success",
+      className: "bg-places text-places-foreground",
       icon: <BookOpenCheck className="size-3 mr-2" />,
     },
     rejected: {
       label: "Rejected",
-      variant: "destructive",
+      className: "bg-food text-food-foreground",
       icon: <BookX className="size-3 mr-2" />,
     },
   };
@@ -32,7 +33,10 @@ export default function StatusBadge({ status, label, className }) {
   const config = statusConfig[status] || statusConfig.draft;
 
   return (
-    <Badge variant={config.variant} className={className}>
+    <Badge
+      variant="outline"
+      className={cn("border-foreground", config.className, className)}
+    >
       {config.icon}
       {label ?? config.label}
     </Badge>

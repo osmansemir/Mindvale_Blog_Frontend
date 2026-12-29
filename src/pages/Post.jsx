@@ -18,6 +18,8 @@ import { useParams } from "react-router-dom";
 import NotFound from "./NotFound";
 import { usePageLabel } from "../hooks/useBreadcrumb";
 import { withoutRepeatedTitle } from "../lib/markdown";
+import { cn } from "@/lib/utils";
+import { familyClasses, familyOf } from "@/lib/families";
 import { isArticleSlug } from "../lib/slug";
 
 /** Whether the API's answer is an article, and not one of its lists */
@@ -72,21 +74,52 @@ function ArticlePage({ slug }) {
   if (error) return <LoadError error={error} onRetry={loadArticle} />;
   if (!article) return <PageSpinner message="Loading article..." />;
 
+  const family = familyOf(article.tags);
+  const published = article.publishedAt
+    ? new Date(article.publishedAt).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
+    : null;
+
   return (
-    <main className=" pt-8 pb-6 lg:pt-16 lg:pb-24 p-5 sm:p-16 antialiased overflow-y-auto">
-      <div className="mx-auto sm:max-w-2xl w-full">
-        {/* Article Title */}
-        <header lang={article.language} className="mb-8">
-          <h1 className="text-3xl sm:text-4xl font-bold leading-tight tracking-tight text-foreground">
+    <main className="pb-16 antialiased">
+      {/* The poster: title on the colour of the article's topic family */}
+      <header
+        lang={article.language}
+        className={cn(
+          "border-b-2 border-foreground px-5 pt-8 pb-10 sm:px-8 sm:pt-12 sm:pb-14 lg:px-12 dark:border-border",
+          familyClasses(family),
+        )}
+      >
+        <div className="mx-auto flex max-w-5xl flex-col gap-5">
+          {family && (
+            <p className="w-fit rounded-full border-2 border-current px-3 py-1 text-sm font-semibold">
+              {family.label}
+            </p>
+          )}
+          <h1 className="poster-title text-5xl break-words sm:text-7xl lg:text-8xl">
             {article.title}
           </h1>
           {article.description && (
-            <p className="mt-3 text-lg text-muted-foreground">
+            <p className="max-w-2xl text-lg leading-snug sm:text-xl">
               {article.description}
             </p>
           )}
-        </header>
+          <p className="text-sm font-semibold">
+            {[
+              article.author?.name,
+              published,
+              article.readingMinutes && `${article.readingMinutes} min read`,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
+        </div>
+      </header>
 
+      <div className="mx-auto w-full max-w-2xl px-5 pt-10 sm:px-0">
         {/* Article Content */}
         <MarkdownDisplay
           markdown={withoutRepeatedTitle(article.markdown, article.title)}

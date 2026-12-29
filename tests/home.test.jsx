@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp, signInAs } from "./support/app";
@@ -59,8 +59,8 @@ const expectArticles = (...articles) =>
   waitFor(() =>
     expect(
       screen
-        .queryAllByRole("link", { name: "Read more" })
-        .map((link) => link.getAttribute("href")),
+        .queryAllByRole("article")
+        .map((poster) => within(poster).getByRole("link").getAttribute("href")),
     ).toEqual(articles.map((article) => `/articles/${article.slug}`)),
   );
 
@@ -124,7 +124,9 @@ test("filters the articles by tag", async () => {
   const user = renderApp("/");
   await expectArticles(nodeArticle, cssArticle);
 
-  await user.click(await screen.findByText("css"));
+  await user.click(await screen.findByRole("button", { name: /all tags/i }));
+  await user.click(await screen.findByRole("button", { name: "css" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
 
   await expectArticles(cssArticle);
 });
@@ -358,4 +360,66 @@ test("filters by a day, sending whole days as valid dates", async () => {
   expect(new Date(start).getHours()).toBe(0);
   expect(new Date(end).getDate()).toBe(15);
   expect(new Date(end).getHours()).toBe(23);
+});
+
+test("filters by a topic family, sending all of its tags", async () => {
+  server.use(
+    http.get(apiUrl("/articles/tags"), () =>
+      HttpResponse.json(["css", "postgres", "git", "coffee"]),
+    ),
+  );
+  const tagQueries = [];
+  serveArticles((query) => {
+    if (query.has("tags")) tagQueries.push(query.get("tags"));
+    return listResponse(
+      query.get("tags") === "postgres,git" ? [cssArticle] : [nodeArticle, cssArticle],
+    );
+  });
+  const user = renderApp("/");
+  await expectArticles(nodeArticle, cssArticle);
+
+  await user.click(await screen.findByRole("button", { name: "Tech" }));
+
+  await expectArticles(cssArticle);
+  expect(tagQueries).toEqual(["postgres,git"]);
+  expect(screen.getByRole("button", { name: "Tech" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("says what a search found nothing for, and clears it", async () => {
+  serveArticles((query) =>
+    listResponse(query.get("search") === "sourdough" ? [] : [nodeArticle]),
+  );
+  const user = renderApp("/");
+  await expectArticles(nodeArticle);
+
+  await user.type(
+    screen.getByPlaceholderText(/search articles/i),
+    "sourdough",
+  );
+
+  expect(
+    await screen.findByText('No articles match "sourdough"'),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/no articles yet/i)).not.toBeInTheDocument();
+
+  await user.click(
+    screen.getAllByRole("button", { name: "Clear search" }).at(-1),
+  );
+
+  await expectArticles(nodeArticle);
+  expect(screen.getByPlaceholderText(/search articles/i)).toHaveValue("");
+  // The search box's own delay doesn't bring the old search back
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  await expectArticles(nodeArticle);
+});
+
+test("says when there are no articles at all", async () => {
+  serveArticles(() => listResponse([]));
+
+  renderApp("/");
+
+  expect(await screen.findByText("No articles yet")).toBeInTheDocument();
 });

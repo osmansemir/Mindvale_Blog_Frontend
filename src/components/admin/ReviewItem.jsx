@@ -120,7 +120,7 @@ function NewArticleView({ article }) {
   return (
     <>
       <header className="space-y-3">
-        <h1 className="text-3xl font-bold break-words">{article.title}</h1>
+        <h1 className="poster-title text-4xl break-words">{article.title}</h1>
         <p className="text-muted-foreground">{article.description}</p>
         <p className="text-sm text-muted-foreground break-words">
           By {article.author.name} · /articles/{article.slug} · Language:{" "}
