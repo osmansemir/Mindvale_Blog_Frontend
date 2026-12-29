@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { getErrorMessage } from "../../api/errorMessage";
 import { useAuth } from "../../hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
@@ -19,7 +20,7 @@ export default function UsersList() {
       setUsers(data);
     } catch (error) {
       console.error("Failed to fetch users:", error);
-      setError(error.response?.data?.message || "Failed to load users");
+      setError(getErrorMessage(error, "Failed to load users"));
     } finally {
       setLoading(false);
     }

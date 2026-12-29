@@ -79,6 +79,37 @@ test("searches the articles", async () => {
   expect(screen.getByText("Found 1 result")).toBeInTheDocument();
 });
 
+test("keeps the newest results when an older search answers late", async () => {
+  let answerOldSearch;
+  const oldSearchAnswered = new Promise((resolve) => {
+    answerOldSearch = resolve;
+  });
+  const searches = [];
+  server.use(
+    http.get(apiUrl("/articles"), async ({ request }) => {
+      const search = new URL(request.url).searchParams.get("search");
+      searches.push(search);
+      if (search === "node") await oldSearchAnswered;
+      return HttpResponse.json(
+        listResponse(search === "grid" ? [cssArticle] : [nodeArticle]),
+      );
+    }),
+  );
+  const user = renderApp("/");
+  await expectArticles(nodeArticle);
+  const searchField = screen.getByPlaceholderText(/search articles/i);
+  await user.type(searchField, "node");
+  await waitFor(() => expect(searches).toContain("node"));
+  await user.clear(searchField);
+  await user.type(searchField, "grid");
+  await expectArticles(cssArticle);
+
+  answerOldSearch();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  await expectArticles(cssArticle);
+});
+
 test("filters the articles by tag", async () => {
   server.use(
     http.get(apiUrl("/articles/tags"), () =>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { getErrorMessage } from "../../api/errorMessage";
 import { useAuth } from "../../hooks/useAuth";
 import { useArticles } from "../../hooks/useArticles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
@@ -24,17 +25,17 @@ export default function UserDetail() {
   const { getUserArticles } = useArticles();
   const [user, setUser] = useState(null);
   const [userArticles, setUserArticles] = useState([]);
-  const [articlesFailed, setArticlesFailed] = useState(false);
+  const [articlesError, setArticlesError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchUserArticles = async () => {
     try {
       setUserArticles(await getUserArticles(id));
-      setArticlesFailed(false);
+      setArticlesError(null);
     } catch (error) {
       console.error("Failed to fetch user articles:", error);
-      setArticlesFailed(true);
+      setArticlesError(getErrorMessage(error));
     }
   };
 
@@ -51,7 +52,7 @@ export default function UserDetail() {
       }
     } catch (error) {
       console.error("Failed to fetch user:", error);
-      setError(error.response?.data?.message || "Failed to load user");
+      setError(getErrorMessage(error, "Failed to load user"));
     } finally {
       setLoading(false);
     }
@@ -238,11 +239,12 @@ export default function UserDetail() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {articlesFailed ? (
+            {articlesError ? (
               <div className="text-center py-8 space-y-4">
-                <p className="text-muted-foreground">
-                  The articles couldn't be loaded
-                </p>
+                <div className="text-muted-foreground">
+                  <p>The articles couldn't be loaded</p>
+                  <p className="text-sm">{articlesError}</p>
+                </div>
                 <Button variant="outline" onClick={fetchUserArticles}>
                   Try Again
                 </Button>

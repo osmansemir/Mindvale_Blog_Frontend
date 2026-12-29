@@ -133,12 +133,12 @@ export default function MyArticles() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 border-b">
+      <div className="flex gap-2 border-b overflow-x-auto">
         {filterTabs.map((tab) => (
           <button
             key={tab.value}
             onClick={() => setFilter(tab.value)}
-            className={`px-4 py-2 font-medium text-sm transition-colors border-b-2 ${
+            className={`shrink-0 px-4 py-2 font-medium text-sm transition-colors border-b-2 ${
               filter === tab.value
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -231,16 +231,14 @@ export default function MyArticles() {
 
                   {/* Actions */}
                   <div className="flex flex-wrap gap-2 pt-2">
-                    {/* View Button */}
-                    {(article.status === "approved" ||
-                      article.status === "pending") && (
-                      <Button asChild variant="outline" size="sm">
-                        <Link to={`/articles/${article.slug}`}>
-                          <FileText className="mr-2 h-4 w-4" />
-                          View
-                        </Link>
-                      </Button>
-                    )}
+                    {/* View Button. Only the author and admins can open an
+                        article that isn't published. */}
+                    <Button asChild variant="outline" size="sm">
+                      <Link to={`/articles/${article.slug}`}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        View
+                      </Link>
+                    </Button>
 
                     {/* Edit Button */}
                     {article.status !== "pending" && (

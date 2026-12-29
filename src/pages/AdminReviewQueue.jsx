@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { getErrorMessage } from "../api/errorMessage";
 import { useArticles } from "../hooks/useArticles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -21,7 +22,10 @@ const hasOnlyTextChanges = (item) =>
 export default function AdminReviewQueue() {
   const { getPendingArticles } = useArticles();
   const [queue, setQueue] = useState(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Reasons of rejections that failed because the item was outdated, by its id
+  const [unsentReasons, setUnsentReasons] = useState({});
   const [searchParams, setSearchParams] = useSearchParams();
   const openId = searchParams.get("article");
 
@@ -31,6 +35,7 @@ export default function AdminReviewQueue() {
       setQueue(await getPendingArticles());
     } catch (error) {
       setQueue(null);
+      setError(error);
       console.error("Failed to fetch pending articles:", error);
     } finally {
       setLoading(false);
@@ -60,9 +65,12 @@ export default function AdminReviewQueue() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <CircleAlert className="h-16 w-16 text-muted-foreground mb-4" />
-            <h1 className="text-lg font-semibold mb-4">
+            <h1 className="text-lg font-semibold mb-2">
               The review queue couldn't be loaded
             </h1>
+            <p className="text-muted-foreground mb-4">
+              {getErrorMessage(error)}
+            </p>
             <Button onClick={fetchPendingArticles}>Try again</Button>
           </CardContent>
         </Card>
@@ -80,7 +88,18 @@ export default function AdminReviewQueue() {
       <ReviewItem
         key={openItem._id}
         item={openItem}
+        unsentReason={unsentReasons[openItem._id]}
+        onUnsentReason={(reason) =>
+          setUnsentReasons((current) => ({
+            ...current,
+            [openItem._id]: reason,
+          }))
+        }
         onDecided={() => {
+          setUnsentReasons((current) => ({
+            ...current,
+            [openItem._id]: undefined,
+          }));
           setSearchParams({}, { replace: true });
           fetchPendingArticles();
         }}
@@ -101,8 +120,9 @@ export default function AdminReviewQueue() {
 
       {openId && !openItem && (
         <p role="status" className="rounded-md border bg-muted/50 p-3 text-sm">
-          The article you opened isn't in the queue. It may have been reviewed or
-          withdrawn already.
+          {items.length < totalItems
+            ? "The article you opened isn't one of the items below. It may still be waiting further back in the queue, or have been reviewed or withdrawn already."
+            : "The article you opened isn't in the queue. It may have been reviewed or withdrawn already."}
         </p>
       )}
 

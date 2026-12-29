@@ -215,15 +215,17 @@ test.each(DECISIONS)(
   }) => {
     signInAs("admin");
     let waiting = [makeItem(severalChanges)];
+    let online = makeListArticle();
     server.use(
       http.get(apiUrl("/articles"), () =>
-        HttpResponse.json(listResponse([makeListArticle()])),
+        HttpResponse.json(listResponse([online])),
       ),
     );
     serveQueue(() => waiting);
     serveArticle(() => makeChangedArticle(severalChanges));
     const decisions = recordDecisions(action, () => {
       waiting = [];
+      online = { ...online, title: titleOnline, slug: slugOnline };
       return HttpResponse.json({ message, article: reviewed });
     });
     const user = renderApp("/admin/review-queue");
