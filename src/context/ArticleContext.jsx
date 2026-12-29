@@ -1,6 +1,9 @@
 import { createContext, useCallback, useState, useEffect } from "react";
 import api from "../api/axios";
 
+// The most articles the API returns at once
+const MAX_LIMIT = 100;
+
 // eslint-disable-next-line
 export const ArticleContext = createContext();
 
@@ -202,7 +205,7 @@ export function ArticleProvider({ children }) {
 
     const res = await api.get("/articles", {
       // The API can't sort by shared tags, so rank as many as it returns at once
-      params: { tags: tags.join(","), limit: 100 },
+      params: { tags: tags.join(","), limit: MAX_LIMIT },
       skipErrorToast: true,
     });
     const countSharedTags = (article) =>
@@ -242,7 +245,7 @@ export function ArticleProvider({ children }) {
   const getMyArticles = async (status = null) => {
     try {
       const res = await api.get("/articles/my/articles", {
-        params: { limit: 100, ...(status && { status }) },
+        params: { limit: MAX_LIMIT, ...(status && { status }) },
       });
       const articlesData = res.data.data || res.data;
       return Array.isArray(articlesData) ? articlesData : [];
@@ -256,7 +259,7 @@ export function ArticleProvider({ children }) {
   // errors.
   const getUserArticles = async (userId) => {
     const res = await api.get(`/articles/user/${userId}`, {
-      params: { limit: 100 },
+      params: { limit: MAX_LIMIT },
       skipErrorToast: true,
     });
     return res.data.data;
@@ -284,7 +287,7 @@ export function ArticleProvider({ children }) {
   const getPendingArticles = async () => {
     try {
       const res = await api.get("/articles/admin/pending", {
-        params: { limit: 100 },
+        params: { limit: MAX_LIMIT },
         skipErrorToast: true,
       });
       const { data, pagination } = res.data;
