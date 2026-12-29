@@ -201,9 +201,7 @@ const serveSorted = (articles) =>
     const field = query.get("sortBy");
     const direction = query.get("order") === "asc" ? 1 : -1;
     return listResponse(
-      articles.toSorted(
-        (a, b) => direction * a[field].localeCompare(b[field]),
-      ),
+      articles.toSorted((a, b) => direction * a[field].localeCompare(b[field])),
     );
   });
 
@@ -260,3 +258,22 @@ test.each([
     await expectArticles(cssArticle);
   },
 );
+
+test("shows when each article was published and how long it takes to read", async () => {
+  signInAs("admin");
+  serveArticles(() =>
+    listResponse([
+      { ...longDraftedArticle, readingMinutes: 12 },
+      { ...quickArticle, readingMinutes: 1, publishedAt: null },
+    ]),
+  );
+
+  renderApp("/");
+
+  expect(await screen.findByText("Nov 20, 2025")).toBeInTheDocument();
+  expect(screen.getByText("12 min read")).toBeInTheDocument();
+  expect(screen.getByText("Not published")).toBeInTheDocument();
+  expect(screen.getByText("1 min read")).toBeInTheDocument();
+  // The dates their drafts were started
+  expect(screen.queryByText(/Jan 5, 2025|Jun 1, 2025/)).not.toBeInTheDocument();
+});

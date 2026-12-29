@@ -7,6 +7,7 @@ import {
 } from "../ui/item";
 import { Link } from "react-router-dom";
 import ArticleActions from "./ArticleActions";
+import PublishedInfo from "./PublishedInfo";
 
 function ArticleCard({ article, isAdmin }) {
   return (
@@ -16,6 +17,7 @@ function ArticleCard({ article, isAdmin }) {
           <Link to={`/articles/${article.slug}`}>{article.title}</Link>
         </ItemTitle>
         <ItemDescription>{article.description}</ItemDescription>
+        <PublishedInfo article={article} className="mt-2" />
       </ItemHeader>
       {isAdmin && <ArticleActions id={article._id} />}
       <ItemFooter>
