@@ -1,0 +1,38 @@
+import "@testing-library/jest-dom/vitest";
+import { cleanup } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, expect } from "vitest";
+import { server, takeUnknownRequests } from "./server";
+
+// Browser features the UI components use and jsdom doesn't have
+window.matchMedia ??= (query) => ({
+  matches: false,
+  media: query,
+  addEventListener() {},
+  removeEventListener() {},
+  addListener() {},
+  removeListener() {},
+});
+window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+Element.prototype.scrollIntoView ??= () => {};
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.setPointerCapture ??= () => {};
+Element.prototype.releasePointerCapture ??= () => {};
+
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+
+afterEach(async () => {
+  // Let requests that were just sent reach the fake API
+  await new Promise((resolve) => setTimeout(resolve));
+  cleanup();
+  server.resetHandlers();
+  localStorage.clear();
+  expect(takeUnknownRequests(), "requests the fake API doesn't know").toEqual(
+    [],
+  );
+});
+
+afterAll(() => server.close());

@@ -33,6 +33,23 @@ export function ArticleProvider({ children }) {
   const [endDate, setEndDate] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
+  // A changed search or filter has other pages, so start from the first one.
+  // Done while rendering, so that the old page is never requested.
+  const filterKey = JSON.stringify([
+    searchQuery,
+    selectedTags,
+    featuredOnly,
+    authorFilter,
+    startDate,
+    endDate,
+    statusFilter,
+  ]);
+  const [pagedFilterKey, setPagedFilterKey] = useState(filterKey);
+  if (pagedFilterKey !== filterKey) {
+    setPagedFilterKey(filterKey);
+    setCurrentPage(1);
+  }
+
   // 🧠 Fetch all articles from the backend with filters
   const fetchArticles = async () => {
     setLoading(true);

@@ -130,10 +130,10 @@ src/
    ```
 
 3. **Configure environment:**
-   Create a `.env` file in the root directory:
-   ```env
-   VITE_API_BASE_URL=http://localhost:5000/api
+   ```bash
+   cp .env.example .env
    ```
+   `VITE_API_BASE_URL` is the address of the backend API. Without it, the app uses the live API, which refuses requests from `localhost`. Git ignores local `.env` files.
 
 4. **Run the development server:**
    ```bash
@@ -149,6 +149,15 @@ src/
 - `npm run build` - Builds the app for production
 - `npm run preview` - Serves the production build locally
 - `npm run lint` - Runs ESLint
+- `npm test` - Runs the tests once (`npx vitest` runs them again on every change)
+
+## 🧪 Tests
+
+The tests in `tests/` use Vitest, Testing Library and MSW. They open the whole app at an address, act like a user, and check the page. Only the API is fake: `tests/support/server.js` answers the HTTP requests.
+
+- `renderApp("/address")` opens the app and returns a `userEvent` user. Call `signInAs("author")` before it to start signed in.
+- `server.use(http.get(apiUrl("/path"), ...))` adds responses for one test. Build them with `tests/support/data.js`, which has the shapes of the real API, and `apiError()`.
+- A request without a handler fails the test, also if the app catches the error.
 
 ## 🔐 User Roles & Permissions
 
