@@ -302,3 +302,48 @@ test("offers no decision when the text fails to load, and tries again", async ()
   expect(await screen.findByText(FULL_TEXT)).toBeInTheDocument();
   expect(queryDecisions()).toHaveLength(2);
 });
+
+test("keeps the typed reason when the article was edited meanwhile", async () => {
+  signInAs("admin");
+  const edited = { ...newArticle, revision: "2025-10-18T11:30:00.000Z" };
+  let waiting = [newArticle, changedArticle];
+  serveQueue(() => HttpResponse.json(listResponse(waiting)));
+  serveFullText();
+  server.use(
+    http.get(apiUrl(`/articles/by-id/${changedArticle._id}`), () =>
+      HttpResponse.json(makeArticle(changedArticle)),
+    ),
+  );
+  const rejections = recordPosts(`/articles/${newArticle._id}/reject`, () => {
+    waiting = [edited, changedArticle];
+    return apiError(409, OUTDATED);
+  });
+  const user = renderApp("/admin/review-queue");
+  await openItem(user, newArticle.title);
+  await user.click(await screen.findByRole("button", { name: "Reject" }));
+  await user.type(
+    await screen.findByRole("textbox", { name: /reason/i }),
+    "Please add sources",
+  );
+  await user.click(screen.getByRole("button", { name: "Reject Article" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+
+  await user.click(await screen.findByRole("button", { name: "Reject" }));
+  expect(await screen.findByRole("textbox", { name: /reason/i })).toHaveValue(
+    "Please add sources",
+  );
+  expect(rejections).toHaveLength(1);
+
+  // The reason is about this article only
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await user.click(screen.getByRole("link", { name: /back to the queue/i }));
+  await openItem(user, changedArticle.title);
+  await user.click(
+    await screen.findByRole("button", { name: "Reject Changes" }),
+  );
+  expect(await screen.findByRole("textbox", { name: /reason/i })).toHaveValue(
+    "",
+  );
+});

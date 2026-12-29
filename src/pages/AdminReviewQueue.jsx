@@ -24,6 +24,8 @@ export default function AdminReviewQueue() {
   const [queue, setQueue] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Reasons of rejections that failed because the item was outdated, by its id
+  const [unsentReasons, setUnsentReasons] = useState({});
   const [searchParams, setSearchParams] = useSearchParams();
   const openId = searchParams.get("article");
 
@@ -86,7 +88,18 @@ export default function AdminReviewQueue() {
       <ReviewItem
         key={openItem._id}
         item={openItem}
+        unsentReason={unsentReasons[openItem._id]}
+        onUnsentReason={(reason) =>
+          setUnsentReasons((current) => ({
+            ...current,
+            [openItem._id]: reason,
+          }))
+        }
         onDecided={() => {
+          setUnsentReasons((current) => ({
+            ...current,
+            [openItem._id]: undefined,
+          }));
           setSearchParams({}, { replace: true });
           fetchPendingArticles();
         }}

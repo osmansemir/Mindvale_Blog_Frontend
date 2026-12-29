@@ -23,10 +23,18 @@ const OUTDATED_STATUSES = [400, 404, 409];
  *
  * @param {Object} props
  * @param {Object} props.item - Item of the loaded queue. Its `revision` goes with the decision.
+ * @param {string} props.unsentReason - Reason of a rejection that failed because the item was outdated
+ * @param {Function} props.onUnsentReason - Callback with such a reason, to keep it while the item reloads
  * @param {Function} props.onDecided - Callback after approving or rejecting
  * @param {Function} props.onReload - Loads the queue again, and then this item
  */
-export default function ReviewItem({ item, onDecided, onReload }) {
+export default function ReviewItem({
+  item,
+  unsentReason,
+  onUnsentReason,
+  onDecided,
+  onReload,
+}) {
   const { getArticleById } = useArticles();
   const [article, setArticle] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -54,8 +62,10 @@ export default function ReviewItem({ item, onDecided, onReload }) {
     revision: item.revision,
     isChange,
     onSuccess: onDecided,
-    onError: (error) => {
-      if (OUTDATED_STATUSES.includes(error.response?.status)) onReload();
+    onError: (error, reason) => {
+      if (!OUTDATED_STATUSES.includes(error.response?.status)) return;
+      if (reason) onUnsentReason(reason);
+      onReload();
     },
   };
 
@@ -97,7 +107,7 @@ export default function ReviewItem({ item, onDecided, onReload }) {
 
           <div className="flex flex-wrap gap-2 border-t pt-6">
             <ApproveButton {...decision} />
-            <RejectDialog {...decision} />
+            <RejectDialog {...decision} initialReason={unsentReason} />
           </div>
         </>
       )}

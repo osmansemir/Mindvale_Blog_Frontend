@@ -24,21 +24,23 @@ import { toast } from "sonner";
  * @param {string} props.articleTitle - Article title (for confirmation)
  * @param {string} props.revision - Revision of the version that was read
  * @param {boolean} props.isChange - Whether the decision is about changes
+ * @param {string} props.initialReason - Reason to start from (optional)
  * @param {Function} props.onSuccess - Callback after successful rejection
- * @param {Function} props.onError - Callback with the error of a failed rejection
+ * @param {Function} props.onError - Callback with the error of a failed rejection, and its reason
  */
 export default function RejectDialog({
   articleId,
   articleTitle,
   revision,
   isChange,
+  initialReason = "",
   onSuccess,
   onError,
 }) {
   const { rejectArticle } = useArticles();
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(initialReason);
   const [error, setError] = useState("");
   const trimmedReason = reason.trim();
   const rejectLabel = isChange ? "Reject Changes" : "Reject Article";
@@ -83,7 +85,7 @@ export default function RejectDialog({
     } catch (error) {
       console.error("Failed to reject article:", error);
       // Error toast is handled by axios interceptor
-      onError?.(error);
+      onError?.(error, reason);
     } finally {
       setIsLoading(false);
     }
