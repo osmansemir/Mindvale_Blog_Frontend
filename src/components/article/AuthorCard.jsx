@@ -36,13 +36,13 @@ export default function AuthorCard({ author }) {
   };
 
   return (
-    <Card className="mt-8">
-      <CardContent className="">
-        <div className="flex items-start gap-2">
+    <Card className="py-4">
+      <CardContent className="px-4">
+        <div className="flex items-start gap-3">
           {/* Avatar */}
           <div className="flex-shrink-0">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-work text-work-foreground">
-              <span className="text-xl font-extrabold">
+            <div className="flex size-12 items-center justify-center rounded-full bg-work text-work-foreground">
+              <span className="text-lg font-extrabold">
                 {getInitials(author.name)}
               </span>
             </div>
@@ -51,7 +51,7 @@ export default function AuthorCard({ author }) {
           {/* Author Info */}
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg font-semibold">{author.name}</h3>
+              <h3 className="font-semibold break-words">{author.name}</h3>
               {user?.role === "admin" && author.role && (
                 <Badge variant={getRoleBadgeVariant(author.role)}>
                   <Shield className="h-3 w-3 mr-1" />

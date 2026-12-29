@@ -423,3 +423,19 @@ test("says when there are no articles at all", async () => {
 
   expect(await screen.findByText("No articles yet")).toBeInTheDocument();
 });
+
+test("the not found page searches the articles from the home page", async () => {
+  serveArticles((query) =>
+    listResponse(
+      query.get("search") === "grid" ? [cssArticle] : [nodeArticle, cssArticle],
+    ),
+  );
+  const user = renderApp("/no-such-page");
+  expect(await screen.findByText("404 - Not Found")).toBeInTheDocument();
+
+  await user.type(screen.getByRole("searchbox", { name: "Search articles" }), "grid");
+  await user.click(screen.getByRole("button", { name: "Search" }));
+
+  await expectArticles(cssArticle);
+  expect(screen.getByPlaceholderText(/search articles/i)).toHaveValue("grid");
+});

@@ -215,3 +215,27 @@ test("doesn't show articles that failed to load as no articles", async () => {
 
   expect(await screen.findByText("No articles found")).toBeInTheDocument();
 });
+
+test("finds people by name or email, and by role", async () => {
+  signInAs("admin");
+  const reader = makeUser("user", {
+    _id: "507f1f77bcf86cd799439004",
+    name: "Ada Reader",
+    email: "ada@example.com",
+  });
+  serveUsers(admin, author, reader);
+  const user = renderApp("/admin/users");
+  await screen.findByText("Ada Reader");
+
+  await user.type(screen.getByRole("searchbox", { name: /search/i }), "ada@");
+
+  expect(screen.getByText("Ada Reader")).toBeInTheDocument();
+  expect(screen.queryByText(author.name)).not.toBeInTheDocument();
+
+  await user.clear(screen.getByRole("searchbox", { name: /search/i }));
+  await user.click(screen.getByRole("combobox", { name: "Role" }));
+  await user.click(await screen.findByRole("option", { name: "Authors" }));
+
+  expect(screen.getByText(author.name)).toBeInTheDocument();
+  expect(screen.queryByText("Ada Reader")).not.toBeInTheDocument();
+});

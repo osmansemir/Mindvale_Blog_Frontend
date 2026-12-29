@@ -33,8 +33,8 @@ export default function ArticleMetadata({ article }) {
   };
 
   return (
-    <div className="my-8 border-y-2 border-foreground py-5 dark:border-border">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+    <div className="mt-8 border-y-2 border-foreground py-5 lg:mt-0 lg:border-y-0 lg:py-0 dark:border-border">
+      <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2 lg:grid-cols-1">
         {/* Publish Date */}
         <div className="flex items-center gap-2 text-muted-foreground">
           <Calendar className="h-4 w-4" />
@@ -98,7 +98,7 @@ export default function ArticleMetadata({ article }) {
 
         {/* Tags */}
         {article.tags && article.tags.length > 0 && (
-          <div className="md:col-span-2 flex items-center gap-2 flex-wrap">
+          <div className="flex flex-wrap items-center gap-2 md:col-span-2 lg:col-span-1">
             <span className="text-muted-foreground">Tags:</span>
             {article.tags.map((tag) => (
               <Badge key={tag} variant="outline">

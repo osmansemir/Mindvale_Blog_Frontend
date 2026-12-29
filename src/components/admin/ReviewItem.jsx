@@ -72,7 +72,7 @@ export default function ReviewItem({
   return (
     <div
       className={cn(
-        "container mx-auto px-4 py-8 space-y-6",
+        "mx-auto w-full space-y-6 px-4 pt-8",
         isChange ? "max-w-6xl" : "max-w-4xl",
       )}
     >
@@ -105,7 +105,8 @@ export default function ReviewItem({
             <NewArticleView article={article} />
           )}
 
-          <div className="flex flex-wrap gap-2 border-t pt-6">
+          {/* The decision stays at the bottom of the screen while reading */}
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap gap-2 border-t-2 border-foreground bg-background px-4 py-4 dark:border-border">
             <ApproveButton {...decision} />
             <RejectDialog {...decision} initialReason={unsentReason} />
           </div>

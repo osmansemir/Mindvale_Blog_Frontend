@@ -3,6 +3,7 @@ import MarkdownDisplay from "../components/article/MarkdownDisplay";
 import ArticleMetadata from "../components/article/ArticleMetadata";
 import AuthorCard from "../components/article/AuthorCard";
 import RelatedArticles from "../components/article/RelatedArticles";
+import CopyLinkButton from "../components/article/CopyLinkButton";
 import { Button } from "../components/ui/button";
 import {
   Empty,
@@ -107,7 +108,7 @@ function ArticlePage({ slug }) {
               {article.description}
             </p>
           )}
-          <p className="text-sm font-semibold">
+          <p className="text-sm font-semibold lg:hidden">
             {[
               article.author?.name,
               published,
@@ -119,21 +120,29 @@ function ArticlePage({ slug }) {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-2xl px-5 pt-10 sm:px-0">
+      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-x-12 px-5 pt-10 sm:px-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:px-12">
         {/* Article Content */}
-        <MarkdownDisplay
-          markdown={withoutRepeatedTitle(article.markdown, article.title)}
-          language={article.language}
-        />
+        <div className="min-w-0 max-w-2xl lg:col-start-2 lg:row-start-1">
+          <MarkdownDisplay
+            markdown={withoutRepeatedTitle(article.markdown, article.title)}
+            language={article.language}
+          />
+        </div>
 
-        {/* Article Metadata */}
-        <ArticleMetadata article={article} />
-
-        {/* Author Card */}
-        {article.author && <AuthorCard author={article.author} />}
+        {/* Who wrote it, when, and the tags. Beside the text on wide
+            screens, where it stays in view; after it on phones. */}
+        <aside className="max-w-2xl lg:col-start-1 lg:row-start-1">
+          <div className="flex flex-col gap-5 lg:sticky lg:top-24">
+            {article.author && <AuthorCard author={article.author} />}
+            <ArticleMetadata article={article} />
+            <CopyLinkButton />
+          </div>
+        </aside>
 
         {/* Related Articles */}
-        <RelatedArticles currentArticle={article} limit={4} />
+        <div className="max-w-2xl lg:col-start-2">
+          <RelatedArticles currentArticle={article} limit={4} />
+        </div>
       </div>
     </main>
   );
