@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp, signInAs } from "./support/app";
+import { articleText, textBox, typeInText } from "./support/editor";
 import { listResponse, makeArticle } from "./support/data";
 import { apiError, apiUrl, server } from "./support/server";
 
@@ -18,7 +19,6 @@ const waiting = (changes) => ({
 });
 
 const titleField = () => screen.findByPlaceholderText("Title");
-const textField = () => screen.getByPlaceholderText(/type your markdown/i);
 const save = (user) => user.click(screen.getByRole("button", { name: "Save" }));
 
 /** Serves an article, and answers saving with `respond`. Returns what was sent. */
@@ -64,7 +64,7 @@ test("continues from the waiting changes", async () => {
   renderApp(editAddress);
 
   expect(await titleField()).toHaveValue("CSS Grid in Depth");
-  expect(textField()).toHaveValue(live.markdown);
+  expect(articleText()).toBe(live.markdown);
 });
 
 test("doesn't open the editor without the waiting changes when the session expired", async () => {
@@ -143,7 +143,7 @@ test("keeps the text and shows the API's message when the article changed meanwh
   signInAs("author");
   const user = renderApp(editAddress);
   await titleField();
-  await user.type(textField(), " More.");
+  await typeInText(user, " More.");
 
   await save(user);
 
@@ -151,8 +151,8 @@ test("keeps the text and shows the API's message when the article changed meanwh
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled(),
   );
-  expect(textField()).toHaveValue(`${live.markdown} More.`);
-  expect(textField()).toBeEnabled();
+  expect(articleText()).toBe(`${live.markdown} More.`);
+  expect(textBox()).toHaveAttribute("contenteditable", "true");
 });
 
 test("shows a waiting edit nowhere as published", async () => {
@@ -201,7 +201,7 @@ test("keeps the known slugs as they were while an edit waits", async () => {
     screen.getByPlaceholderText("Description"),
     "Layouts without a framework",
   );
-  await user.type(textField(), "Grid places items in rows and columns.");
+  await typeInText(user, "Grid places items in rows and columns.");
   await user.click(screen.getByPlaceholderText("#Tags"));
   await user.click(await screen.findByRole("option", { name: "css" }));
   await save(user);

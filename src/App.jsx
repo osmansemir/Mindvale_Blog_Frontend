@@ -1,5 +1,5 @@
 import Post from "./pages/Post";
-import MarkdownEditor from "./pages/MarkdownEditor";
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -22,6 +22,17 @@ import UsersList from "./pages/admin/UsersList";
 import UserDetail from "./pages/admin/UserDetail";
 import { Toaster } from "sonner";
 import { MarkdownEditorProvider } from "./context/MarkdownEditorContext";
+
+// The editor loads only for writers, so readers don't download it
+const MarkdownEditor = lazy(() => import("./pages/MarkdownEditor"));
+
+function EditorLoading() {
+  return (
+    <main className="flex h-screen items-center justify-center p-4">
+      <p className="text-muted-foreground">Loading the editor...</p>
+    </main>
+  );
+}
 
 function App() {
   return (
@@ -71,7 +82,9 @@ function App() {
                   path="/articles/new"
                   element={
                     <MarkdownEditorProvider>
-                      <MarkdownEditor />
+                      <Suspense fallback={<EditorLoading />}>
+                        <MarkdownEditor />
+                      </Suspense>
                     </MarkdownEditorProvider>
                   }
                 />
@@ -79,7 +92,9 @@ function App() {
                   path="/articles/edit/:id"
                   element={
                     <MarkdownEditorProvider>
-                      <MarkdownEditor />
+                      <Suspense fallback={<EditorLoading />}>
+                        <MarkdownEditor />
+                      </Suspense>
                     </MarkdownEditorProvider>
                   }
                 />
