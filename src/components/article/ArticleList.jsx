@@ -1,10 +1,9 @@
 import { Empty, EmptyDescription, EmptyTitle } from "../ui/empty";
 import { ItemGroup, ItemSeparator } from "../ui/item";
 import ArticleCard from "./ArticleCard";
-import NewArticleButton from "./NewArticleButton";
 import React from "react";
 
-function ArticleList({ articles, isAdmin = false }) {
+function ArticleList({ articles }) {
   return (
     <>
       {articles.length === 0 && (
@@ -16,10 +15,9 @@ function ArticleList({ articles, isAdmin = false }) {
         </Empty>
       )}
       <ItemGroup>
-        {isAdmin && <NewArticleButton />}
         {articles.map((article, index) => (
           <React.Fragment key={article._id}>
-            <ArticleCard article={article} isAdmin={isAdmin} />
+            <ArticleCard article={article} />
             {index !== articles.length - 1 && <ItemSeparator />}
           </React.Fragment>
         ))}
