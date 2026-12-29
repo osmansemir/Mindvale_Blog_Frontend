@@ -233,6 +233,12 @@ export function ArticleProvider({ children }) {
     }
   };
 
+  // 👤 Get a user's articles, up to the API's maximum of 100
+  const getUserArticles = async (userId) => {
+    const res = await api.get(`/articles/user/${userId}?limit=100`);
+    return res.data.data;
+  };
+
   // 📤 Submit article for review
   const submitArticleForReview = async (id) => {
     try {
@@ -344,6 +350,7 @@ export function ArticleProvider({ children }) {
     searchArticles,
     // Workflow functions
     getMyArticles,
+    getUserArticles,
     submitArticleForReview,
     getPendingArticles,
     approveArticle,
