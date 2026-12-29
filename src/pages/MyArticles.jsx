@@ -187,21 +187,24 @@ export default function MyArticles() {
                   )}
 
                   {/* Actions */}
-                  <div className="flex gap-2 pt-2">
-                    {/* View/Edit Button */}
-                    {article.status === "draft" ||
-                    article.status === "rejected" ? (
-                      <Button asChild variant="outline" size="sm">
-                        <Link to={`/articles/edit/${article._id}`}>
-                          <Pen className="mr-2 h-4 w-4" />
-                          Edit
-                        </Link>
-                      </Button>
-                    ) : (
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    {/* View Button */}
+                    {(article.status === "approved" ||
+                      article.status === "pending") && (
                       <Button asChild variant="outline" size="sm">
                         <Link to={`/articles/${article.slug}`}>
                           <FileText className="mr-2 h-4 w-4" />
                           View
+                        </Link>
+                      </Button>
+                    )}
+
+                    {/* Edit Button */}
+                    {article.status !== "pending" && (
+                      <Button asChild variant="outline" size="sm">
+                        <Link to={`/articles/edit/${article._id}`}>
+                          <Pen className="mr-2 h-4 w-4" />
+                          Edit
                         </Link>
                       </Button>
                     )}

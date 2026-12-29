@@ -26,7 +26,9 @@ export function MarkdownEditorProvider({ children }) {
   const { id } = useParams();
   const { getArticleById } = useArticles();
   const inEditingMode = Boolean(id);
+  // What the form starts from, and the article as it is without waiting changes
   const [initialArticle, setInitialArticle] = useState(null);
+  const [currentArticle, setCurrentArticle] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -40,8 +42,11 @@ export function MarkdownEditorProvider({ children }) {
       try {
         const article = await getArticleById(id);
         if (ignore) return;
-        reset(article);
-        setInitialArticle(article);
+        // Starting without the waiting changes would undo them
+        const formArticle = { ...article, ...article.pendingChanges?.changes };
+        reset(formArticle);
+        setCurrentArticle(article);
+        setInitialArticle(formArticle);
       } catch {
         if (!ignore) setLoadFailed(true);
       }
@@ -86,6 +91,7 @@ export function MarkdownEditorProvider({ children }) {
     markdownValue,
     control,
     initialArticle,
+    currentArticle,
     inEditingMode,
     isReady: !inEditingMode || initialArticle !== null,
     loadFailed,
