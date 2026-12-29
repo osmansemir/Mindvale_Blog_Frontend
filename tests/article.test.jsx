@@ -51,7 +51,7 @@ test.each([
   {
     failure: "a lost connection",
     respond: () => HttpResponse.error(),
-    explanation: "The server can't be reached. Please check your connection.",
+    explanation: "Network error. Please check your connection.",
   },
   {
     failure: "too many requests",

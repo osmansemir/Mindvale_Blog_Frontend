@@ -12,6 +12,7 @@ import {
   EmptyTitle,
 } from "../components/ui/empty";
 import { PageSpinner } from "../components/ui/spinner";
+import { getErrorMessage } from "../api/errorMessage";
 import { useArticles } from "../hooks/useArticles";
 import { useParams } from "react-router-dom";
 import NotFound from "./NotFound";
@@ -67,23 +68,13 @@ function LoadError({ error, onRetry }) {
     <Empty role="alert">
       <EmptyHeader>
         <EmptyTitle>The article couldn&apos;t be loaded</EmptyTitle>
-        <EmptyDescription>{explainError(error)}</EmptyDescription>
+        <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button onClick={onRetry}>Try again</Button>
       </EmptyContent>
     </Empty>
   );
-}
-
-function explainError({ response }) {
-  if (!response) {
-    return "The server can't be reached. Please check your connection.";
-  }
-  if (response.status >= 500 || !response.data?.message) {
-    return "The server has a problem. Please try again later.";
-  }
-  return response.data.message;
 }
 
 export default Post;
