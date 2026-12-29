@@ -21,11 +21,22 @@ export default function UserDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { getUserById, deleteUser, user: currentUser } = useAuth();
-  const { getMyArticles } = useArticles();
+  const { getUserArticles } = useArticles();
   const [user, setUser] = useState(null);
   const [userArticles, setUserArticles] = useState([]);
+  const [articlesFailed, setArticlesFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const fetchUserArticles = async () => {
+    try {
+      setUserArticles(await getUserArticles(id));
+      setArticlesFailed(false);
+    } catch (error) {
+      console.error("Failed to fetch user articles:", error);
+      setArticlesFailed(true);
+    }
+  };
 
   const fetchUserData = async () => {
     setLoading(true);
@@ -36,13 +47,7 @@ export default function UserDetail() {
 
       // Fetch user's articles if they are an author/admin
       if (userData.role === "author" || userData.role === "admin") {
-        try {
-          // Note: This will need backend support to get articles by user ID
-          // For now, we'll show a placeholder
-          setUserArticles([]);
-        } catch (err) {
-          console.log("Could not fetch user articles:", err);
-        }
+        await fetchUserArticles();
       }
     } catch (error) {
       console.error("Failed to fetch user:", error);
@@ -234,20 +239,28 @@ export default function UserDetail() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {userArticles.length === 0 ? (
+            {articlesFailed ? (
+              <div className="text-center py-8 space-y-4">
+                <p className="text-muted-foreground">
+                  The articles couldn't be loaded
+                </p>
+                <Button variant="outline" onClick={fetchUserArticles}>
+                  Try Again
+                </Button>
+              </div>
+            ) : userArticles.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
                 <p>No articles found</p>
-                <p className="text-sm">This feature requires backend support for fetching articles by user ID</p>
               </div>
             ) : (
               <div className="space-y-3">
                 {userArticles.map((article) => (
                   <div
                     key={article._id}
-                    className="flex items-center justify-between p-3 border rounded-md"
+                    className="flex items-center justify-between gap-3 p-3 border rounded-md"
                   >
-                    <div>
+                    <div className="min-w-0 break-words">
                       <Link
                         to={`/articles/${article.slug}`}
                         className="font-medium hover:underline"

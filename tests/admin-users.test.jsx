@@ -2,8 +2,8 @@ import { screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp, signInAs } from "./support/app";
-import { listResponse, makeUser } from "./support/data";
-import { apiUrl, server } from "./support/server";
+import { listResponse, makeListArticle, makeUser } from "./support/data";
+import { apiError, apiUrl, server } from "./support/server";
 
 const admin = makeUser("admin");
 const author = makeUser("author");
@@ -101,4 +101,72 @@ test("an admin can delete another account and change its role", async () => {
     screen.getByRole("button", { name: "Change Role" }),
   ).toBeInTheDocument();
   expect(screen.queryByText("You")).not.toBeInTheDocument();
+});
+
+test("shows up to 100 articles of a user with their status", async () => {
+  signInAs("admin");
+  serveUsers(admin, author);
+  const requests = [];
+  server.use(
+    http.get(apiUrl("/articles/user/:id"), ({ request, params }) => {
+      requests.push([params.id, new URL(request.url).searchParams.get("limit")]);
+      return HttpResponse.json(
+        listResponse(
+          [
+            makeListArticle(),
+            makeListArticle({
+              _id: "507f1f77bcf86cd799439012",
+              title: "Unfinished Thoughts",
+              slug: "unfinished-thoughts",
+              status: "draft",
+              publishedAt: null,
+            }),
+          ],
+          { limit: 100 },
+        ),
+      );
+    }),
+  );
+  renderApp(`/admin/users/${author._id}`);
+
+  expect(
+    await screen.findByRole("link", { name: "Getting Started with Node.js" }),
+  ).toHaveAttribute("href", "/articles/getting-started-with-nodejs");
+  expect(
+    screen.getByRole("link", { name: "Unfinished Thoughts" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Approved")).toBeInTheDocument();
+  expect(screen.getByText("Draft")).toBeInTheDocument();
+  expect(requests).toEqual([[author._id, "100"]]);
+});
+
+test("says when a user has no articles", async () => {
+  signInAs("admin");
+  serveUsers(admin, author);
+  renderApp(`/admin/users/${author._id}`);
+
+  expect(await screen.findByText("No articles found")).toBeInTheDocument();
+  expect(screen.queryByText(/backend support/i)).not.toBeInTheDocument();
+});
+
+test("doesn't show articles that failed to load as no articles", async () => {
+  signInAs("admin");
+  serveUsers(admin, author);
+  server.use(
+    http.get(
+      apiUrl("/articles/user/:id"),
+      () => apiError(500, "Internal server error"),
+      { once: true },
+    ),
+  );
+  const user = renderApp(`/admin/users/${author._id}`);
+
+  expect(
+    await screen.findByText("The articles couldn't be loaded"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("No articles found")).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Try Again" }));
+
+  expect(await screen.findByText("No articles found")).toBeInTheDocument();
 });
