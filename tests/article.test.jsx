@@ -272,3 +272,13 @@ test("shows the publish date and reading time of related articles", async () => 
   expect(await screen.findByText("Nov 20, 2025")).toBeInTheDocument();
   expect(screen.getByText("12 min read")).toBeInTheDocument();
 });
+
+test("marks the article text with its language", async () => {
+  serveArticle(makeArticle({ language: "de", markdown: "Guten Tag." }));
+
+  renderApp("/articles/getting-started-with-nodejs");
+
+  expect(
+    (await screen.findByText("Guten Tag.")).closest("[lang]"),
+  ).toHaveAttribute("lang", "de");
+});
