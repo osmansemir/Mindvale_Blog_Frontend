@@ -58,8 +58,9 @@ export function ArticleProvider({ children }) {
   const apiSortBy =
     sortBy === "publishedAt" && showsUnpublished ? "createdAt" : sortBy;
 
-  // 🧠 Fetch all articles from the backend with filters
-  const fetchArticles = async () => {
+  // 🧠 Fetch all articles from the backend with filters. An answer that comes
+  // after `request` was replaced by a newer one is ignored.
+  const fetchArticles = async (request) => {
     setLoading(true);
     try {
       // Build query params
@@ -81,6 +82,7 @@ export function ArticleProvider({ children }) {
         params.append("status", statusFilter);
 
       const res = await api.get(`/articles?${params.toString()}`);
+      if (!request.isCurrent) return;
 
       // Backend returns { data: [...], pagination: {...} }
       const articlesData = res.data.data || res.data;
@@ -97,14 +99,18 @@ export function ArticleProvider({ children }) {
       }
     } catch (error) {
       console.error("Failed to fetch articles:", error);
-      setArticles([]); // Set empty array on error
+      if (request.isCurrent) setArticles([]); // Set empty array on error
     } finally {
-      setLoading(false);
+      if (request.isCurrent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchArticles();
+    const request = { isCurrent: true };
+    fetchArticles(request);
+    return () => {
+      request.isCurrent = false;
+    };
   }, [
     searchQuery,
     selectedTags,
@@ -371,7 +377,6 @@ export function ArticleProvider({ children }) {
     pageSize,
     setPageSize,
     pagination,
-    fetchArticles,
     // Advanced filters
     featuredOnly,
     setFeaturedOnly,

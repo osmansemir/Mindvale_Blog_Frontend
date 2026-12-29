@@ -26,8 +26,6 @@ import { ArticleContext } from "../context/ArticleContext";
  * @property {Function} approveArticle - Approve the reviewed `revision` of an article (admin only)
  * @property {Function} rejectArticle - Reject the reviewed `revision` of an article (admin only)
  *
- * @property {Function} fetchArticles - Fetch articles from the backend using filters
- *
  * @property {string} searchQuery - Current search term
  * @property {Function} setSearchQuery - Update search term
  * @property {Array<string>} selectedTags - Currently selected tags
