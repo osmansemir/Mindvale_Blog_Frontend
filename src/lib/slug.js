@@ -19,3 +19,13 @@ export const RESERVED_SLUGS = ["slugs", "tags", "by-id", "user", "my", "admin"];
 
 /** Whether the API refuses this slug because it would hide one of its paths */
 export const isReservedSlug = (slug) => RESERVED_SLUGS.includes(slug);
+
+/** The API's slug rule: lowercase letters and digits, separated by single hyphens */
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Whether an article could have this slug. Any other address can't be an
+ * article: the API refuses it with 400, or answers it with one of its lists.
+ */
+export const isArticleSlug = (slug) =>
+  typeof slug === "string" && SLUG_PATTERN.test(slug) && !isReservedSlug(slug);
