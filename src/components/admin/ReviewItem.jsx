@@ -5,8 +5,10 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import MarkdownDisplay from "../article/MarkdownDisplay";
 import ApproveButton from "./ApproveButton";
+import ChangesView from "./ChangesView";
 import RejectDialog from "./RejectDialog";
 import { useArticles } from "../../hooks/useArticles";
+import { cn } from "../../lib/utils";
 
 /**
  * The item is no longer what was read: 409 if it was edited, 400 if nothing is
@@ -27,11 +29,17 @@ export default function ReviewItem({ item, onDecided, onReload }) {
   const { getArticleById } = useArticles();
   const [article, setArticle] = useState(null);
   const [hasFailed, setHasFailed] = useState(false);
+  const isChange = item.reviewType === "changes";
 
   useEffect(() => {
     let isCurrent = true;
     getArticleById(item._id).then(
-      (loaded) => isCurrent && setArticle(loaded),
+      (loaded) => {
+        if (!isCurrent) return;
+        // Withdrawn or reviewed since the queue loaded
+        if (isChange && loaded.pendingChanges?.status !== "pending") onReload();
+        else setArticle(loaded);
+      },
       () => isCurrent && setHasFailed(true),
     );
     return () => {
@@ -43,6 +51,7 @@ export default function ReviewItem({ item, onDecided, onReload }) {
     articleId: item._id,
     articleTitle: article?.title,
     revision: item.revision,
+    isChange,
     onSuccess: onDecided,
     onError: (error) => {
       if (OUTDATED_STATUSES.includes(error.response?.status)) onReload();
@@ -50,7 +59,12 @@ export default function ReviewItem({ item, onDecided, onReload }) {
   };
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-8 space-y-6">
+    <div
+      className={cn(
+        "container mx-auto px-4 py-8 space-y-6",
+        isChange ? "max-w-6xl" : "max-w-4xl",
+      )}
+    >
       <Button asChild variant="ghost" size="sm">
         <Link to="/admin/review-queue">
           <ArrowLeft className="h-4 w-4" />
@@ -73,8 +87,11 @@ export default function ReviewItem({ item, onDecided, onReload }) {
 
       {article && (
         <>
-          {/* `item.reviewType` decides the view. "changes" gets its own here. */}
-          <NewArticleView article={article} />
+          {isChange ? (
+            <ChangesView article={article} />
+          ) : (
+            <NewArticleView article={article} />
+          )}
 
           <div className="flex flex-wrap gap-2 border-t pt-6">
             <ApproveButton {...decision} />

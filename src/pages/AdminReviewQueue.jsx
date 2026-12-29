@@ -13,8 +13,10 @@ const REVIEW_TYPE_LABELS = { new: "New article", changes: "Change" };
 const getSubmittedAt = (item) =>
   item.pendingChanges?.submittedAt ?? item.submittedAt;
 
-/** Changes to published articles have no review view yet, see ReviewItem */
-const isReviewable = (item) => item.reviewType === "new";
+/** Lists leave out the full text, so a change to only the text looks empty */
+const hasOnlyTextChanges = (item) =>
+  item.reviewType === "changes" &&
+  Object.keys(item.pendingChanges.changes).length === 0;
 
 export default function AdminReviewQueue() {
   const { getPendingArticles } = useArticles();
@@ -73,7 +75,7 @@ export default function AdminReviewQueue() {
 
   // Rendered only once the queue has loaded, so that the text it loads is
   // never older than the item's revision
-  if (openItem && isReviewable(openItem)) {
+  if (openItem) {
     return (
       <ReviewItem
         key={openItem._id}
@@ -99,8 +101,8 @@ export default function AdminReviewQueue() {
 
       {openId && !openItem && (
         <p role="status" className="rounded-md border bg-muted/50 p-3 text-sm">
-          The article you opened isn't in the queue. It may have been reviewed
-          already.
+          The article you opened isn't in the queue. It may have been reviewed or
+          withdrawn already.
         </p>
       )}
 
@@ -145,6 +147,11 @@ export default function AdminReviewQueue() {
                     <CardDescription className="text-base">
                       {article.description}
                     </CardDescription>
+                    {hasOnlyTextChanges(article) && (
+                      <p className="mt-2 text-sm font-medium">
+                        Only the text changed
+                      </p>
+                    )}
                   </div>
                 </div>
               </CardHeader>
@@ -211,18 +218,12 @@ export default function AdminReviewQueue() {
                   </div>
 
                   {/* Decisions are only offered in the opened item */}
-                  {isReviewable(article) ? (
-                    <Button asChild size="sm">
-                      <Link to={`?article=${article._id}`}>
-                        <Eye className="mr-2 h-4 w-4" />
-                        Review
-                      </Link>
-                    </Button>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      Changes to published articles can't be reviewed here yet.
-                    </p>
-                  )}
+                  <Button asChild size="sm">
+                    <Link to={`?article=${article._id}`}>
+                      <Eye className="mr-2 h-4 w-4" />
+                      Review
+                    </Link>
+                  </Button>
                 </div>
               </CardContent>
             </Card>
