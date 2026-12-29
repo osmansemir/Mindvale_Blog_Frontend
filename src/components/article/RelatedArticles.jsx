@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui
 import { Badge } from "../ui/badge";
 import { useArticles } from "../../hooks/useArticles";
 import { FileText } from "lucide-react";
+import PublishedInfo from "./PublishedInfo";
 
 /**
  * RelatedArticles - Display related articles based on tags
@@ -64,6 +65,8 @@ export default function RelatedArticles({ currentArticle, limit = 3 }) {
                     ))}
                   </div>
                 )}
+
+                <PublishedInfo article={article} className="text-xs" />
 
                 {/* Author */}
                 {article.author && (

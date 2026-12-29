@@ -211,6 +211,8 @@ test.each(["author", "admin"])(
     renderApp("/articles/unfinished-thoughts");
 
     expect(await screen.findByText("Not done yet.")).toBeInTheDocument();
+    expect(screen.getByText("Not published")).toBeInTheDocument();
+    expect(screen.queryByText(/October 18, 2025/)).not.toBeInTheDocument();
   },
 );
 
@@ -222,9 +224,87 @@ test.each(["user", "admin"])(
 
     renderApp("/articles/getting-started-with-nodejs");
 
-    expect(await screen.findByText("Former author")).toBeInTheDocument();
+    const name = await screen.findByRole("heading", { name: "Former author" });
+    // Nothing but the name: no empty role badge, no email, no link
+    expect(name.parentElement).toHaveTextContent(/^Former author$/);
+    expect(name.parentElement.children).toHaveLength(1);
+    expect(
+      screen.queryByRole("link", { name: /former author/i }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText("Node.js runs JavaScript on the server."),
     ).toBeInTheDocument();
+  },
+);
+
+test("shows when an article was published and how long it takes to read", async () => {
+  serveArticle(
+    makeArticle({
+      createdAt: "2025-03-04T12:00:00.000Z",
+      publishedAt: "2025-10-19T12:00:00.000Z",
+      updatedAt: "2025-10-19T12:00:00.000Z",
+      readingMinutes: 7,
+    }),
+  );
+
+  renderApp("/articles/getting-started-with-nodejs");
+
+  expect(await screen.findByText("Published:")).toBeInTheDocument();
+  expect(screen.getByText("Published:").parentElement).toHaveTextContent(
+    "Published: October 19, 2025",
+  );
+  expect(screen.getByText("7 min read")).toBeInTheDocument();
+  expect(screen.queryByText(/March 4, 2025/)).not.toBeInTheDocument();
+});
+
+test("shows the publish date and reading time of related articles", async () => {
+  serveArticle(makeArticle({ tags: ["nodejs"], readingMinutes: 7 }));
+  serveArticlesTagged("nodejs", [
+    {
+      ...listArticle("22", "Streams", ["nodejs"]),
+      publishedAt: "2025-11-20T12:00:00.000Z",
+      readingMinutes: 12,
+    },
+  ]);
+
+  renderApp("/articles/getting-started-with-nodejs");
+
+  expect(await screen.findByText("Nov 20, 2025")).toBeInTheDocument();
+  expect(screen.getByText("12 min read")).toBeInTheDocument();
+});
+
+test("marks the article text with its language", async () => {
+  serveArticle(makeArticle({ language: "de", markdown: "Guten Tag." }));
+
+  renderApp("/articles/getting-started-with-nodejs");
+
+  expect(
+    (await screen.findByText("Guten Tag.")).closest("[lang]"),
+  ).toHaveAttribute("lang", "de");
+});
+
+test.each([
+  {
+    given: "with a name",
+    reviewedBy: { _id: "507f1f77bcf86cd799439003", name: "Rita Reviewer" },
+    ending: "by Rita Reviewer",
+  },
+  {
+    given: "as an ID only",
+    reviewedBy: "507f1f77bcf86cd799439003",
+    ending: "[AP]M",
+  },
+])(
+  "shows an admin the review with a reviewer sent $given",
+  async ({ reviewedBy, ending }) => {
+    signInAs("admin");
+    serveArticle(
+      makeArticle({ reviewedAt: "2025-10-19T12:00:00.000Z", reviewedBy }),
+    );
+
+    renderApp("/articles/getting-started-with-nodejs");
+
+    const label = await screen.findByText("Approved:");
+    expect(label.parentElement.textContent).toMatch(new RegExp(`${ending}$`));
   },
 );
