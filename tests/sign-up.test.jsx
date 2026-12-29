@@ -1,8 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp } from "./support/app";
-import { apiUrl, server } from "./support/server";
+import { apiError, apiUrl, server } from "./support/server";
 
 /** Records the bodies of sign-up requests, and accepts them all */
 const acceptSignUps = () => {
@@ -72,4 +72,21 @@ test("tells the password rules, and the strength from 8 characters", async () =>
 
   await user.type(password, "x");
   expect(screen.getByText(/password strength/i)).toBeInTheDocument();
+});
+
+test("shows the API's message after too many requests", async () => {
+  const message =
+    "Too many authentication attempts. Please try again after 15 minutes.";
+  server.use(
+    http.post(apiUrl("/auth/register"), () => apiError(429, message)),
+  );
+  const user = renderApp("/sign-up");
+  await screen.findByLabelText("Password");
+
+  await signUp(user, "abcdefgh");
+
+  const notifications = await screen.findByRole("region", {
+    name: /notifications/i,
+  });
+  expect(await within(notifications).findByText(message)).toBeInTheDocument();
 });

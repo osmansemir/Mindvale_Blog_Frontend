@@ -95,11 +95,9 @@ api.interceptors.response.use(
           break;
 
         case 429: {
-          // Rate limit exceeded
-          const retryAfter = error.response.headers["retry-after"];
-          const retryMessage = retryAfter
-            ? `Rate limit exceeded. Please try again in ${retryAfter} seconds.`
-            : "Rate limit exceeded. Please try again later.";
+          // Rate limit exceeded. The API's message says when to try again.
+          const retryMessage =
+            data.message || "Too many requests. Please try again later.";
 
           if (import.meta.env.DEV) {
             console.error(retryMessage);
