@@ -34,7 +34,12 @@ export default function ReviewItem({ item, onDecided, onReload }) {
   useEffect(() => {
     let isCurrent = true;
     getArticleById(item._id).then(
-      (loaded) => isCurrent && setArticle(loaded),
+      (loaded) => {
+        if (!isCurrent) return;
+        // Withdrawn or reviewed since the queue loaded
+        if (isChange && loaded.pendingChanges?.status !== "pending") onReload();
+        else setArticle(loaded);
+      },
       () => isCurrent && setHasFailed(true),
     );
     return () => {
@@ -46,6 +51,7 @@ export default function ReviewItem({ item, onDecided, onReload }) {
     articleId: item._id,
     articleTitle: article?.title,
     revision: item.revision,
+    isChange,
     onSuccess: onDecided,
     onError: (error) => {
       if (OUTDATED_STATUSES.includes(error.response?.status)) onReload();

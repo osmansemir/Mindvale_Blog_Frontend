@@ -16,12 +16,14 @@ import { useArticles } from "../../hooks/useArticles";
 import { toast } from "sonner";
 
 /**
- * RejectDialog - Dialog to reject an article with feedback (Admin only)
+ * RejectDialog - Dialog to reject a new article, or the changes to a published
+ * one, with feedback (Admin only)
  *
  * @param {Object} props
  * @param {string} props.articleId - Article ID
  * @param {string} props.articleTitle - Article title (for confirmation)
  * @param {string} props.revision - Revision of the version that was read
+ * @param {boolean} props.isChange - Whether the decision is about changes
  * @param {Function} props.onSuccess - Callback after successful rejection
  * @param {Function} props.onError - Callback with the error of a failed rejection
  */
@@ -29,6 +31,7 @@ export default function RejectDialog({
   articleId,
   articleTitle,
   revision,
+  isChange,
   onSuccess,
   onError,
 }) {
@@ -38,6 +41,7 @@ export default function RejectDialog({
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const trimmedReason = reason.trim();
+  const rejectLabel = isChange ? "Reject Changes" : "Reject Article";
 
   const handleReject = async () => {
     // Validate reason (10-500 characters as per backend)
@@ -62,7 +66,11 @@ export default function RejectDialog({
     try {
       await rejectArticle(articleId, trimmedReason, revision);
 
-      toast.success(`Article "${articleTitle}" has been rejected. Feedback sent to author.`);
+      toast.success(
+        isChange
+          ? `The changes to "${articleTitle}" have been rejected. The published article stays as it is.`
+          : `Article "${articleTitle}" has been rejected. Feedback sent to author.`,
+      );
 
       // Reset form
       setReason("");
@@ -95,14 +103,14 @@ export default function RejectDialog({
       <DialogTrigger asChild>
         <Button variant="destructive" size="sm" className="gap-2">
           <XCircle className="h-4 w-4" />
-          Reject
+          {isChange ? rejectLabel : "Reject"}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[525px]">
         <DialogHeader>
-          <DialogTitle>Reject Article</DialogTitle>
+          <DialogTitle>{rejectLabel}</DialogTitle>
           <DialogDescription>
-            Article: <strong>"{articleTitle}"</strong>
+            {isChange ? "Changes to" : "Article"}: <strong>"{articleTitle}"</strong>
           </DialogDescription>
         </DialogHeader>
 
@@ -129,8 +137,10 @@ export default function RejectDialog({
 
           <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
             <p className="text-sm text-yellow-800 dark:text-yellow-300">
-              <strong>Note:</strong> The author will see this feedback and can
-              revise their article based on your comments.
+              <strong>Note:</strong>{" "}
+              {isChange
+                ? "The published article stays online as it is. The author will see this feedback and can correct the changes."
+                : "The author will see this feedback and can revise their article based on your comments."}
             </p>
           </div>
         </div>
@@ -162,7 +172,7 @@ export default function RejectDialog({
             ) : (
               <>
                 <XCircle className="h-4 w-4" />
-                Reject Article
+                {rejectLabel}
               </>
             )}
           </Button>

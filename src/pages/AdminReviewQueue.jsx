@@ -101,8 +101,8 @@ export default function AdminReviewQueue() {
 
       {openId && !openItem && (
         <p role="status" className="rounded-md border bg-muted/50 p-3 text-sm">
-          The article you opened isn't in the queue. It may have been reviewed
-          already.
+          The article you opened isn't in the queue. It may have been reviewed or
+          withdrawn already.
         </p>
       )}
 
