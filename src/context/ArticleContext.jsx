@@ -222,13 +222,12 @@ export function ArticleProvider({ children }) {
 
   // =============== WORKFLOW FUNCTIONS ===============
 
-  // 📝 Get my articles (for authors)
+  // 📝 Get my articles (for authors), up to the API's maximum of 100
   const getMyArticles = async (status = null) => {
     try {
-      const url = status
-        ? `/articles/my/articles?status=${status}`
-        : "/articles/my/articles";
-      const res = await api.get(url);
+      const res = await api.get("/articles/my/articles", {
+        params: { limit: 100, ...(status && { status }) },
+      });
       const articlesData = res.data.data || res.data;
       return Array.isArray(articlesData) ? articlesData : [];
     } catch (error) {
