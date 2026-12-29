@@ -86,12 +86,12 @@ const openFromMenu = async (user, name) => {
 const openHome = (user) =>
   user.click(screen.getByRole("link", { name: "Mindvale" }));
 
-const approveWaiting = async (user) => {
+const approveWaiting = async (user, name = "Approve") => {
   await user.click(await screen.findByRole("link", { name: "Review" }));
-  await user.click(await screen.findByRole("button", { name: "Approve" }));
+  await user.click(await screen.findByRole("button", { name }));
   await user.click(
     within(await screen.findByRole("alertdialog")).getByRole("button", {
-      name: "Approve",
+      name,
     }),
   );
   await screen.findByText("Nothing to review");
@@ -163,4 +163,75 @@ test("goes to the last page when deleting emptied the open one", async () => {
   expect(
     await screen.findByText("Showing 10 of 10 articles"),
   ).toBeInTheDocument();
+});
+
+test("lets the editor use a slug that an approved rename freed", async () => {
+  signInAs("admin");
+  const renamed = {
+    ...published,
+    pendingChanges: {
+      status: "pending",
+      changes: { title: "Node.js in Depth", slug: "nodejs-in-depth" },
+      revision: REVISION,
+      submittedAt: REVISION,
+    },
+  };
+  let isApproved = false;
+  const created = [];
+  server.use(
+    http.get(apiUrl("/articles/tags"), () => HttpResponse.json(["css"])),
+    http.get(apiUrl("/articles/slugs"), () =>
+      HttpResponse.json([
+        { slug: isApproved ? "nodejs-in-depth" : published.slug },
+      ]),
+    ),
+    http.get(apiUrl("/articles/admin/pending"), () =>
+      HttpResponse.json(
+        listResponse(
+          isApproved
+            ? []
+            : [{ ...renamed, reviewType: "changes", revision: REVISION }],
+        ),
+      ),
+    ),
+    http.get(apiUrl(`/articles/by-id/${published._id}`), () =>
+      HttpResponse.json(makeArticle(renamed)),
+    ),
+    http.post(apiUrl(`/articles/${published._id}/approve`), () => {
+      isApproved = true;
+      return HttpResponse.json({
+        message: "Changes approved successfully",
+        article: makeArticle(renamed.pendingChanges.changes),
+      });
+    }),
+    http.get(apiUrl("/articles/my/articles"), () =>
+      HttpResponse.json(listResponse([])),
+    ),
+    http.post(apiUrl("/articles"), async ({ request }) => {
+      const article = await request.json();
+      created.push(article.slug);
+      return HttpResponse.json(article, { status: 201 });
+    }),
+  );
+  const user = renderApp("/admin/review-queue");
+  await approveWaiting(user, "Approve Changes");
+
+  await user.click(screen.getByRole("link", { name: "Write" }));
+  await user.type(
+    await screen.findByPlaceholderText("Title"),
+    "Getting Started with Nodejs",
+  );
+  await user.type(
+    screen.getByPlaceholderText("Description"),
+    "A second attempt at the guide",
+  );
+  await user.type(
+    screen.getByPlaceholderText(/type your markdown/i),
+    "Node.js runs JavaScript on the server.",
+  );
+  await user.click(screen.getByPlaceholderText("#Tags"));
+  await user.click(await screen.findByRole("option", { name: "css" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(created).toEqual([published.slug]));
 });

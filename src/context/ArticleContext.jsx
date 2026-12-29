@@ -9,7 +9,8 @@ export function ArticleProvider({ children }) {
   const [slugs, setSlugs] = useState([]);
   const [allTags, setAllTags] = useState([]);
   const [loading, setLoading] = useState(true);
-  // Raised by every action that can change which articles are listed
+  // Raised by every action that can change which articles are listed, or their
+  // slugs
   const [listVersion, setListVersion] = useState(0);
   const reloadArticles = () => setListVersion((version) => version + 1);
 
@@ -313,17 +314,21 @@ export function ArticleProvider({ children }) {
 
   // Fetch all slugs
   useEffect(() => {
+    let isCurrent = true;
     const getSlugs = async () => {
       try {
         const res = await api.get("/articles/slugs");
         const slugs = res.data.map((slugObject) => slugObject.slug);
-        setSlugs(slugs);
+        if (isCurrent) setSlugs(slugs);
       } catch (error) {
         console.log("Failed to fetch slugs", error);
       }
     };
     getSlugs();
-  }, []);
+    return () => {
+      isCurrent = false;
+    };
+  }, [listVersion]);
 
   // 🧾 All unique tags
   useEffect(() => {
