@@ -11,11 +11,37 @@ import {
 } from "../components/ui/card";
 import StatusBadge from "../components/article/StatusBadge";
 import SubmitReviewButton from "../components/article/SubmitReviewButton";
-import { Pen, Trash2, FileText, AlertCircle } from "lucide-react";
+import { Pen, Trash2, FileText, AlertCircle, Undo2 } from "lucide-react";
+import { toast } from "sonner";
 import ConfirmActionDialog from "../components/article/ConfirmActionDialog";
 
+const CHANGES_LABELS = {
+  pending: "Changes waiting for review",
+  rejected: "Changes rejected",
+};
+
+/** Why an admin rejected an article, or changes to a published one */
+function ReviewerFeedback({ reason }) {
+  return (
+    <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
+      <div className="flex gap-2 items-start">
+        <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+        <div>
+          <p className="font-medium text-sm text-red-900 dark:text-red-300">
+            Feedback from reviewer:
+          </p>
+          <p className="text-sm text-red-800 dark:text-red-400 mt-1">
+            {reason}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function MyArticles() {
-  const { getMyArticles, deleteArticle, setSlugs } = useArticles();
+  const { getMyArticles, deleteArticle, withdrawChanges, setSlugs } =
+    useArticles();
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
@@ -46,6 +72,24 @@ export default function MyArticles() {
       fetchArticles();
     } catch {
       // The HTTP client already showed why. The article stays in the list.
+    }
+  };
+
+  const handleWithdraw = async ({ _id }) => {
+    try {
+      await withdrawChanges(_id);
+      toast.success("Changes withdrawn. The original is still online.");
+      setArticles((current) =>
+        current.map((article) =>
+          article._id === _id
+            ? { ...article, pendingChanges: undefined }
+            : article,
+        ),
+      );
+    } catch (error) {
+      // The HTTP client already showed why. If the API refused because the
+      // changes were reviewed or the article is gone, the list is outdated.
+      if ([400, 404].includes(error.response?.status)) fetchArticles();
     }
   };
 
@@ -128,9 +172,15 @@ export default function MyArticles() {
               <CardHeader>
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
                       <CardTitle className="text-xl">{article.title}</CardTitle>
                       <StatusBadge status={article.status} />
+                      {article.pendingChanges && (
+                        <StatusBadge
+                          status={article.pendingChanges.status}
+                          label={CHANGES_LABELS[article.pendingChanges.status]}
+                        />
+                      )}
                     </div>
                     <CardDescription>{article.description}</CardDescription>
                     <div className="flex gap-2 mt-2 flex-wrap">
@@ -171,19 +221,12 @@ export default function MyArticles() {
 
                   {/* Rejection Reason */}
                   {article.status === "rejected" && article.rejectionReason && (
-                    <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
-                      <div className="flex gap-2 items-start">
-                        <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="font-medium text-sm text-red-900 dark:text-red-300">
-                            Feedback from reviewer:
-                          </p>
-                          <p className="text-sm text-red-800 dark:text-red-400 mt-1">
-                            {article.rejectionReason}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+                    <ReviewerFeedback reason={article.rejectionReason} />
+                  )}
+                  {article.pendingChanges?.status === "rejected" && (
+                    <ReviewerFeedback
+                      reason={article.pendingChanges.rejectionReason}
+                    />
                   )}
 
                   {/* Actions */}
@@ -217,6 +260,25 @@ export default function MyArticles() {
                         status={article.status}
                         onSuccess={fetchArticles}
                       />
+                    )}
+
+                    {/* Withdraw Button */}
+                    {article.pendingChanges?.status === "pending" && (
+                      <ConfirmActionDialog
+                        onConfirm={() => handleWithdraw(article)}
+                        title="Withdraw Changes"
+                        description="Are you sure you want to withdraw your changes? They will be discarded, and the original stays online. This action cannot be undone."
+                        action="Withdraw"
+                      >
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="cursor-pointer"
+                        >
+                          <Undo2 className="mr-2 h-4 w-4" />
+                          Withdraw changes
+                        </Button>
+                      </ConfirmActionDialog>
                     )}
 
                     {/* Delete Button */}

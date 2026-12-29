@@ -222,13 +222,12 @@ export function ArticleProvider({ children }) {
 
   // =============== WORKFLOW FUNCTIONS ===============
 
-  // 📝 Get my articles (for authors)
+  // 📝 Get my articles (for authors), up to the API's maximum of 100
   const getMyArticles = async (status = null) => {
     try {
-      const url = status
-        ? `/articles/my/articles?status=${status}`
-        : "/articles/my/articles";
-      const res = await api.get(url);
+      const res = await api.get("/articles/my/articles", {
+        params: { limit: 100, ...(status && { status }) },
+      });
       const articlesData = res.data.data || res.data;
       return Array.isArray(articlesData) ? articlesData : [];
     } catch (error) {
@@ -260,6 +259,11 @@ export function ArticleProvider({ children }) {
       console.error("Failed to submit article:", error);
       throw error;
     }
+  };
+
+  // ↩️ Withdraw changes to a published article that wait for review
+  const withdrawChanges = async (id) => {
+    await api.delete(`/articles/${id}/pending-changes`);
   };
 
   // 📋 Get new articles and changes waiting for review (for admins)
@@ -359,6 +363,7 @@ export function ArticleProvider({ children }) {
     getMyArticles,
     getUserArticles,
     submitArticleForReview,
+    withdrawChanges,
     getPendingArticles,
     approveArticle,
     rejectArticle,

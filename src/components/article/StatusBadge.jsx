@@ -4,7 +4,8 @@ import { Hourglass } from "lucide-react";
 import { BookOpenCheck } from "lucide-react";
 import { BookX } from "lucide-react";
 
-export default function StatusBadge({ status, className }) {
+/** Shows a status. `label` replaces the text, for the status of changes. */
+export default function StatusBadge({ status, label, className }) {
   const statusConfig = {
     draft: {
       label: "Draft",
@@ -33,7 +34,7 @@ export default function StatusBadge({ status, className }) {
   return (
     <Badge variant={config.variant} className={className}>
       {config.icon}
-      {config.label}
+      {label ?? config.label}
     </Badge>
   );
 }
