@@ -1,4 +1,4 @@
-import { BookOpen, Calendar, Clock, User, CheckCircle, XCircle } from "lucide-react";
+import { BookOpen, Calendar, Clock, CheckCircle, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 
