@@ -39,6 +39,9 @@ export function ArticleProvider({ children }) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  // Everyone with a published article, as `{ _id, name }`, for the author
+  // filter. The API filters by an author's id, not by their name.
+  const [authors, setAuthors] = useState([]);
 
   // A changed search or filter has other pages, so start from the first one.
   // Done while rendering, so that the old page is never requested.
@@ -129,6 +132,34 @@ export function ArticleProvider({ children }) {
     statusFilter,
     listVersion,
   ]);
+
+  // 👤 Collect the authors of published articles, a page of the most articles
+  // the API returns at a time. Only done once the author filter is opened, and
+  // again after the list changed.
+  const [authorsVersion, setAuthorsVersion] = useState(null);
+  const loadAuthors = useCallback(async () => {
+    if (authorsVersion === listVersion) return;
+    setAuthorsVersion(listVersion);
+    const byId = new Map();
+    try {
+      for (let page = 1; ; page++) {
+        const res = await api.get(`/articles?page=${page}&limit=${MAX_LIMIT}`);
+        const items = res.data.data || res.data;
+        for (const { author } of Array.isArray(items) ? items : []) {
+          if (author?._id && author.name) byId.set(author._id, author.name);
+        }
+        if (!res.data.pagination?.hasNextPage) break;
+      }
+    } catch (error) {
+      console.error("Failed to load authors:", error);
+      setAuthorsVersion(null); // Try again when the filter opens next
+    }
+    setAuthors(
+      [...byId]
+        .map(([_id, name]) => ({ _id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
+  }, [authorsVersion, listVersion]);
 
   // ➕ Add a new article. It is a draft, so it doesn't join the public list.
   const addArticle = async (newArticle) => {
@@ -411,6 +442,8 @@ export function ArticleProvider({ children }) {
     setFeaturedOnly,
     authorFilter,
     setAuthorFilter,
+    authors,
+    loadAuthors,
     startDate,
     setStartDate,
     endDate,
