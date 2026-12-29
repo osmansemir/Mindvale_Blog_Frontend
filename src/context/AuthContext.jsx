@@ -157,12 +157,12 @@ export function AuthProvider({ children }) {
   // =============== USER MANAGEMENT FUNCTIONS (Admin/User) ===============
 
   /**
-   * Get all users (Admin only)
+   * Get all users (Admin only). The caller shows errors.
    * @returns {Promise<Array>}
    */
   async function getAllUsers() {
     try {
-      const response = await api.get("/users");
+      const response = await api.get("/users", { skipErrorToast: true });
       return response.data;
     } catch (error) {
       console.error("Failed to fetch users:", error);
@@ -171,13 +171,15 @@ export function AuthProvider({ children }) {
   }
 
   /**
-   * Get user by ID (Admin only)
+   * Get user by ID (Admin only). The caller shows errors.
    * @param {string} userId
    * @returns {Promise<Object>}
    */
   async function getUserById(userId) {
     try {
-      const response = await api.get(`/users/${userId}`);
+      const response = await api.get(`/users/${userId}`, {
+        skipErrorToast: true,
+      });
       return response.data;
     } catch (error) {
       console.error("Failed to fetch user:", error);
@@ -221,12 +223,16 @@ export function AuthProvider({ children }) {
   }
 
   /**
-   * Upgrade current user to author (User self-service)
+   * Upgrade current user to author (User self-service). The caller shows errors.
    * @returns {Promise<Object>}
    */
   async function upgradeToAuthor() {
     try {
-      const response = await api.put("/users/me/upgrade-to-author");
+      const response = await api.put(
+        "/users/me/upgrade-to-author",
+        undefined,
+        { skipErrorToast: true },
+      );
 
       // Update local user context
       if (response.data.user) {

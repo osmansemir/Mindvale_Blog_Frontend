@@ -7,6 +7,7 @@ import MarkdownDisplay from "../article/MarkdownDisplay";
 import ApproveButton from "./ApproveButton";
 import ChangesView from "./ChangesView";
 import RejectDialog from "./RejectDialog";
+import { getErrorMessage } from "../../api/errorMessage";
 import { useArticles } from "../../hooks/useArticles";
 import { cn } from "../../lib/utils";
 
@@ -28,7 +29,7 @@ const OUTDATED_STATUSES = [400, 404, 409];
 export default function ReviewItem({ item, onDecided, onReload }) {
   const { getArticleById } = useArticles();
   const [article, setArticle] = useState(null);
-  const [hasFailed, setHasFailed] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const isChange = item.reviewType === "changes";
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function ReviewItem({ item, onDecided, onReload }) {
         if (isChange && loaded.pendingChanges?.status !== "pending") onReload();
         else setArticle(loaded);
       },
-      () => isCurrent && setHasFailed(true),
+      (error) => isCurrent && setLoadError(error),
     );
     return () => {
       isCurrent = false;
@@ -72,14 +73,15 @@ export default function ReviewItem({ item, onDecided, onReload }) {
         </Link>
       </Button>
 
-      {hasFailed && (
+      {loadError && (
         <div className="py-12 text-center space-y-4">
           <p>The article couldn't be loaded.</p>
+          <p className="text-muted-foreground">{getErrorMessage(loadError)}</p>
           <Button onClick={onReload}>Try again</Button>
         </div>
       )}
 
-      {!article && !hasFailed && (
+      {!article && !loadError && (
         <p role="status" className="py-12 text-center text-muted-foreground">
           Loading the article...
         </p>

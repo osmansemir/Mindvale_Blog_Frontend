@@ -29,7 +29,7 @@ export function MarkdownEditorProvider({ children }) {
   // What the form starts from, and the article as it is without waiting changes
   const [initialArticle, setInitialArticle] = useState(null);
   const [currentArticle, setCurrentArticle] = useState(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   // Load article if editing
@@ -38,7 +38,7 @@ export function MarkdownEditorProvider({ children }) {
     let ignore = false;
     const fetchArticle = async () => {
       setInitialArticle(null);
-      setLoadFailed(false);
+      setLoadError(null);
       try {
         const article = await getArticleById(id);
         if (ignore) return;
@@ -47,8 +47,8 @@ export function MarkdownEditorProvider({ children }) {
         reset(formArticle);
         setCurrentArticle(article);
         setInitialArticle(formArticle);
-      } catch {
-        if (!ignore) setLoadFailed(true);
+      } catch (error) {
+        if (!ignore) setLoadError(error);
       }
     };
     fetchArticle();
@@ -94,7 +94,7 @@ export function MarkdownEditorProvider({ children }) {
     currentArticle,
     inEditingMode,
     isReady: !inEditingMode || initialArticle !== null,
-    loadFailed,
+    loadError,
     retryLoading,
   };
 

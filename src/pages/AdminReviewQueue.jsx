@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { getErrorMessage } from "../api/errorMessage";
 import { useArticles } from "../hooks/useArticles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -21,6 +22,7 @@ const hasOnlyTextChanges = (item) =>
 export default function AdminReviewQueue() {
   const { getPendingArticles } = useArticles();
   const [queue, setQueue] = useState(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
   const openId = searchParams.get("article");
@@ -31,6 +33,7 @@ export default function AdminReviewQueue() {
       setQueue(await getPendingArticles());
     } catch (error) {
       setQueue(null);
+      setError(error);
       console.error("Failed to fetch pending articles:", error);
     } finally {
       setLoading(false);
@@ -60,9 +63,12 @@ export default function AdminReviewQueue() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <CircleAlert className="h-16 w-16 text-muted-foreground mb-4" />
-            <h1 className="text-lg font-semibold mb-4">
+            <h1 className="text-lg font-semibold mb-2">
               The review queue couldn't be loaded
             </h1>
+            <p className="text-muted-foreground mb-4">
+              {getErrorMessage(error)}
+            </p>
             <Button onClick={fetchPendingArticles}>Try again</Button>
           </CardContent>
         </Card>

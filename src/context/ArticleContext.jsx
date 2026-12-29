@@ -170,10 +170,12 @@ export function ArticleProvider({ children }) {
     return res.data;
   }, []);
 
-  // 🔍 Get single article by id
+  // 🔍 Get single article by id. The caller shows errors.
   const getArticleById = async (id) => {
     try {
-      const res = await api.get(`/articles/by-id/${id}`);
+      const res = await api.get(`/articles/by-id/${id}`, {
+        skipErrorToast: true,
+      });
       const data = res.data.data || res.data;
       return data;
     } catch (error) {
@@ -250,9 +252,13 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // 👤 Get a user's articles, up to the API's maximum of 100
+  // 👤 Get a user's articles, up to the API's maximum of 100. The caller shows
+  // errors.
   const getUserArticles = async (userId) => {
-    const res = await api.get(`/articles/user/${userId}?limit=100`);
+    const res = await api.get(`/articles/user/${userId}`, {
+      params: { limit: 100 },
+      skipErrorToast: true,
+    });
     return res.data.data;
   };
 
@@ -273,10 +279,14 @@ export function ArticleProvider({ children }) {
     await api.delete(`/articles/${id}/pending-changes`);
   };
 
-  // 📋 Get new articles and changes waiting for review (for admins)
+  // 📋 Get new articles and changes waiting for review (for admins). The caller
+  // shows errors.
   const getPendingArticles = async () => {
     try {
-      const res = await api.get("/articles/admin/pending?limit=100");
+      const res = await api.get("/articles/admin/pending", {
+        params: { limit: 100 },
+        skipErrorToast: true,
+      });
       const { data, pagination } = res.data;
       return { items: data, totalItems: pagination.totalItems };
     } catch (error) {
