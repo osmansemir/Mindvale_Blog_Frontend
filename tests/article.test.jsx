@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp } from "./support/app";
 import { makeArticle } from "./support/data";
-import { apiUrl, server } from "./support/server";
+import { apiError, apiUrl, server } from "./support/server";
 
 /** Serves these articles by slug */
 const serveArticle = (...articles) =>
@@ -26,3 +26,61 @@ test("opens an article directly, though it isn't in the loaded list", async () =
   ).toBeInTheDocument();
   expect(screen.queryByText("Loading article...")).not.toBeInTheDocument();
 });
+
+test("shows not found for an article that doesn't exist", async () => {
+  server.use(
+    http.get(apiUrl("/articles/no-such-article"), () =>
+      apiError(404, "Article not found"),
+    ),
+  );
+
+  renderApp("/articles/no-such-article");
+
+  expect(screen.queryByText("404 - Not Found")).not.toBeInTheDocument();
+  expect(await screen.findByText("404 - Not Found")).toBeInTheDocument();
+  // The page says it, so there is no message on top
+  expect(screen.queryByText("Article not found")).not.toBeInTheDocument();
+});
+
+test.each([
+  {
+    failure: "a server error",
+    respond: () => apiError(500, "Internal server error"),
+    explanation: "The server has a problem. Please try again later.",
+  },
+  {
+    failure: "a lost connection",
+    respond: () => HttpResponse.error(),
+    explanation: "The server can't be reached. Please check your connection.",
+  },
+  {
+    failure: "too many requests",
+    respond: () => apiError(429, "Too many requests, try again in 15 minutes"),
+    explanation: "Too many requests, try again in 15 minutes",
+  },
+])(
+  "explains $failure once, and loads the article on retry",
+  async ({ respond, explanation }) => {
+    serveArticle(makeArticle());
+    server.use(
+      http.get(apiUrl("/articles/getting-started-with-nodejs"), respond, {
+        once: true,
+      }),
+    );
+
+    const user = renderApp("/articles/getting-started-with-nodejs");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(explanation);
+    expect(screen.queryByText("404 - Not Found")).not.toBeInTheDocument();
+    // The HTTP client doesn't show a message as well
+    expect(document.querySelector("[data-sonner-toast]")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByText("Node.js runs JavaScript on the server."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  },
+);

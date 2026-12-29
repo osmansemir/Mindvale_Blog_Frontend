@@ -138,9 +138,11 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // 🔍 Get single article by slug, with its full text
+  // 🔍 Get single article by slug, with its full text. The caller shows errors.
   const getArticleBySlug = useCallback(async (slug) => {
-    const res = await api.get(`/articles/${encodeURIComponent(slug)}`);
+    const res = await api.get(`/articles/${encodeURIComponent(slug)}`, {
+      skipErrorToast: true,
+    });
     return res.data;
   }, []);
 
