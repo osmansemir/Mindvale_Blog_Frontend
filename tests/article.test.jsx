@@ -282,3 +282,29 @@ test("marks the article text with its language", async () => {
     (await screen.findByText("Guten Tag.")).closest("[lang]"),
   ).toHaveAttribute("lang", "de");
 });
+
+test.each([
+  {
+    given: "with a name",
+    reviewedBy: { _id: "507f1f77bcf86cd799439003", name: "Rita Reviewer" },
+    ending: "by Rita Reviewer",
+  },
+  {
+    given: "as an ID only",
+    reviewedBy: "507f1f77bcf86cd799439003",
+    ending: "[AP]M",
+  },
+])(
+  "shows an admin the review with a reviewer sent $given",
+  async ({ reviewedBy, ending }) => {
+    signInAs("admin");
+    serveArticle(
+      makeArticle({ reviewedAt: "2025-10-19T12:00:00.000Z", reviewedBy }),
+    );
+
+    renderApp("/articles/getting-started-with-nodejs");
+
+    const label = await screen.findByText("Approved:");
+    expect(label.parentElement.textContent).toMatch(new RegExp(`${ending}$`));
+  },
+);

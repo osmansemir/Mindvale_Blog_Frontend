@@ -91,7 +91,7 @@ export default function ArticleMetadata({ article }) {
                 {article.status === "approved" ? "Approved" : "Rejected"}:{" "}
               </span>
               {formatDateTime(article.reviewedAt)}
-              {article.reviewedBy && ` by ${article.reviewedBy.name}`}
+              {article.reviewedBy?.name && ` by ${article.reviewedBy.name}`}
             </div>
           </div>
         )}

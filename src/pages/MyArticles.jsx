@@ -162,7 +162,7 @@ export default function MyArticles() {
                       <p>
                         Reviewed:{" "}
                         {new Date(article.reviewedAt).toLocaleDateString()}
-                        {article.reviewedBy && ` by ${article.reviewedBy.name}`}
+                        {article.reviewedBy?.name && ` by ${article.reviewedBy.name}`}
                       </p>
                     )}
                   </div>
