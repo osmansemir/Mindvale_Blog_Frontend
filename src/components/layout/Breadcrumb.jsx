@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { ChevronRight, Home } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth"; // Adjust import path to your auth context
+import { useAuth } from "@/hooks/useAuth";
+import { useBreadcrumbLabel } from "@/context/BreadcrumbContext";
 
 /**
  * Breadcrumb configuration - defines the actual navigation hierarchy
@@ -31,12 +32,6 @@ const breadcrumbConfig = {
     parent: "/admin",
   },
 
-  // Author Dashboard
-  "/dashboard": {
-    label: "Dashboard",
-    parent: null,
-  },
-
   // Users
   "/users": {
     label: "Users",
@@ -51,18 +46,18 @@ const breadcrumbConfig = {
 export default function Breadcrumb() {
   const location = useLocation();
   const { user } = useAuth(); // Get user from auth context
+  // A page can name itself, such as an article with its real title
+  const pageLabel = useBreadcrumbLabel();
   const pathnames = location.pathname.split("/").filter((x) => x);
 
   // Don't show breadcrumb on home page
   if (pathnames.length === 0) return null;
 
   /**
-   * Get dashboard path based on user role
+   * Get dashboard path based on user role. Only admins have a dashboard, so
+   * other users get no dashboard crumb.
    */
-  const getDashboardPath = () => {
-    if (!user) return "/dashboard";
-    return user.role === "admin" ? "/admin" : "/dashboard";
-  };
+  const getDashboardPath = () => (user?.role === "admin" ? "/admin" : null);
 
   /**
    * Find matching config for current path
@@ -124,14 +119,14 @@ export default function Breadcrumb() {
     if (config) {
       crumbs.unshift({
         path: currentPath,
-        name: config.label,
+        name: pageLabel || config.label,
         isLast: true,
       });
 
       // Handle special case: determine parent based on user role
       if (config.parent === "dashboard") {
         const dashboardPath = getDashboardPath();
-        const parentConfig = breadcrumbConfig[dashboardPath];
+        const parentConfig = dashboardPath && breadcrumbConfig[dashboardPath];
         if (parentConfig) {
           crumbs.unshift({
             path: dashboardPath,

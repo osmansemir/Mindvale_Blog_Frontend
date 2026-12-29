@@ -52,8 +52,10 @@ import { ArticleContext } from "../context/ArticleContext";
  *
  * @property {boolean} featuredOnly - Whether to show featured articles only
  * @property {Function} setFeaturedOnly - Toggle featured filter
- * @property {string} authorFilter - Filter by author name or ID
+ * @property {string} authorFilter - ID of the author to filter by, or ""
  * @property {Function} setAuthorFilter - Set author filter
+ * @property {Array<{_id: string, name: string}>} authors - Authors of published articles, by name, once loaded
+ * @property {Function} loadAuthors - Load `authors`, if the list changed since they were loaded
  * @property {string} startDate - Start date filter
  * @property {Function} setStartDate - Set start date filter
  * @property {string} endDate - End date filter

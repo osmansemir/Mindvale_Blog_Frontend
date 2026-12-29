@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { Filter, X, ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect } from "react";
+import { Filter, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -10,7 +10,6 @@ import {
 import { useArticles } from "@/hooks/useArticles";
 import { useAuth } from "@/hooks/useAuth";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -30,13 +29,13 @@ export default function FilterPanel() {
   const { user } = useAuth();
   const breakpoint = useBreakpoints();
 
-  useEffect(() => console.log("breakpoint", breakpoint), [breakpoint]);
-
   const {
     featuredOnly,
     setFeaturedOnly,
     authorFilter,
     setAuthorFilter,
+    authors,
+    loadAuthors,
     startDate,
     setStartDate,
     endDate,
@@ -79,6 +78,7 @@ export default function FilterPanel() {
           )}
         </PopoverTrigger>
         <PopoverContent className="flex flex-col gap-4 sm:w-80 w-40">
+          <LoadAuthors load={loadAuthors} />
           {/* Featured Filter */}
           <div className="flex gap-2">
             <Checkbox
@@ -94,22 +94,27 @@ export default function FilterPanel() {
             </Label>
           </div>
           <Separator />
-          {/* Author Filter */}
+          {/* Author Filter: the API takes an author's id */}
           <div className="space-y-2">
-            <Label htmlFor="autor">Author</Label>
-            <Input
-              id="author"
-              type="text"
-              placeholder="Enter author name..."
-              value={authorFilter}
-              onChange={(e) => setAuthorFilter(e.target.value)}
-              className="h-8 placeholder:text-sm "
-            />
-            {authorFilter && (
-              <p className="text-xs text-muted-foreground">
-                Filtering by: {authorFilter}
-              </p>
-            )}
+            <Label htmlFor="author">Author</Label>
+            <Select
+              value={authorFilter || "all"}
+              onValueChange={(value) =>
+                setAuthorFilter(value === "all" ? "" : value)
+              }
+            >
+              <SelectTrigger id="author" className="h-8 w-full">
+                <SelectValue placeholder="All authors" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All authors</SelectItem>
+                {authors.map((author) => (
+                  <SelectItem key={author._id} value={author._id}>
+                    {author.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <Separator />
           {/* Date Filter */}
@@ -156,4 +161,12 @@ export default function FilterPanel() {
       </Popover>
     </div>
   );
+}
+
+/** Loads the author filter's choices when the panel opens */
+function LoadAuthors({ load }) {
+  useEffect(() => {
+    load();
+  }, [load]);
+  return null;
 }

@@ -1,6 +1,11 @@
 import Post from "./pages/Post";
 import MarkdownEditor from "./pages/MarkdownEditor";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 import NotFound from "./pages/NotFound";
 import { ArticleProvider } from "./context/ArticleContext";
 import Layout from "./components/layout/Layout";
@@ -16,7 +21,6 @@ import AdminReviewQueue from "./pages/AdminReviewQueue";
 import UsersList from "./pages/admin/UsersList";
 import UserDetail from "./pages/admin/UserDetail";
 import { Toaster } from "sonner";
-import DashboardLayout from "./components/layout/DashboardLayout";
 import { MarkdownEditorProvider } from "./context/MarkdownEditorContext";
 
 function App() {
@@ -84,12 +88,16 @@ function App() {
               {/* Protected Admin Routes  */}
               <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
                 <Route
-                  path="/admin/dashboard"
+                  path="/admin"
                   element={
-                    <DashboardLayout>
+                    <Layout>
                       <Admin />
-                    </DashboardLayout>
+                    </Layout>
                   }
+                />
+                <Route
+                  path="/admin/dashboard"
+                  element={<Navigate to="/admin" replace />}
                 />
 
                 <Route
