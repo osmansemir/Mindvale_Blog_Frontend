@@ -1,22 +1,46 @@
 import { useNavigate } from "react-router-dom";
 import { useMarkdownEditor } from "@/hooks/useMarkdownEditor";
 import { useArticles } from "@/hooks/useArticles";
+import { useAuth } from "@/hooks/useAuth";
 import { generateSlug } from "@/lib/slug";
 import { toast } from "sonner";
 
+/** Tells what a successful save did, which depends on who edited what */
+function showSaveResult({ status, article }, isAdmin) {
+  if (status === 202) {
+    toast.success("Waiting for review. The original stays online until then.");
+  } else if (article.status !== "approved") {
+    toast.success("Saved");
+  } else if (isAdmin) {
+    toast.success("Published. Your changes are online.");
+  } else {
+    toast.info(
+      "Nothing is waiting for review. Your text equals the published version.",
+    );
+  }
+}
+
 function MEForm({ children, className }) {
-  const { handleSubmit, setError, inEditingMode, id, initialArticle } =
-    useMarkdownEditor();
+  const {
+    handleSubmit,
+    setError,
+    inEditingMode,
+    id,
+    initialArticle,
+    currentArticle,
+  } = useMarkdownEditor();
+  const { user } = useAuth();
   const { addArticle, updateArticle, slugs, setSlugs } = useArticles();
   const navigate = useNavigate();
 
   const onSubmit = async (data) => {
-    const initialSlug = initialArticle?.slug;
-    // The same title keeps its slug, so that links to the article still work
-    const newSlug =
-      data.title === initialArticle?.title
-        ? initialSlug
-        : generateSlug(data.title);
+    const currentSlug = currentArticle?.slug;
+    // The same title keeps its slug, so that links to the article still work.
+    // With waiting changes, that is the waiting title or the published one.
+    const sameTitle = [initialArticle, currentArticle].find(
+      (article) => article?.title === data.title,
+    );
+    const newSlug = sameTitle?.slug ?? generateSlug(data.title);
 
     if (!newSlug) {
       setError(
@@ -26,20 +50,22 @@ function MEForm({ children, className }) {
       );
       return;
     }
-    if (slugs.includes(newSlug) && newSlug !== initialSlug) {
+    if (slugs.includes(newSlug) && newSlug !== currentSlug) {
       toast.error("Slug already exists. Please choose a different title.");
       return;
     }
 
     const newData = { ...data, slug: newSlug };
     try {
-      const savedArticle = inEditingMode
-        ? (await updateArticle(id, newData)).article
-        : await addArticle(newData);
+      const result = inEditingMode
+        ? await updateArticle(id, newData)
+        : { status: 201, article: await addArticle(newData) };
+      // The response has the published slug while a new one waits for review
       setSlugs((current) => [
-        ...current.filter((slug) => slug !== initialSlug),
-        savedArticle.slug,
+        ...current.filter((slug) => slug !== currentSlug),
+        result.article.slug,
       ]);
+      showSaveResult(result, user?.role === "admin");
       navigate("/articles/my-articles", { replace: true });
     } catch {
       // The HTTP client already showed why. The editor stays open with the text.

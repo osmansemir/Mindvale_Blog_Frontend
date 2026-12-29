@@ -66,3 +66,172 @@ test("continues from the waiting changes", async () => {
   expect(await titleField()).toHaveValue("CSS Grid in Depth");
   expect(textField()).toHaveValue(live.markdown);
 });
+
+const draft = { ...live, status: "draft", publishedAt: null };
+
+/** The API's answers to saving, see the table in its docs/frontend-guide.md */
+const saveDirectly = (article) => (body) =>
+  HttpResponse.json({ ...article, ...body });
+const queue = (body) =>
+  HttpResponse.json(
+    { ...live, pendingChanges: waiting({ title: body.title }) },
+    { status: 202 },
+  );
+const nothingDiffers = () => HttpResponse.json(live);
+
+test.each([
+  ["an unpublished article", "author", draft, saveDirectly(draft), /^saved$/i],
+  [
+    "an edit equal to the live version",
+    "author",
+    live,
+    nothingDiffers,
+    /nothing is waiting for review/i,
+  ],
+  ["an admin's edit", "admin", live, saveDirectly(live), /published/i],
+  [
+    "an author's edit",
+    "author",
+    live,
+    queue,
+    /waiting for review.*original stays online/i,
+  ],
+])("tells what happened to %s", async (_case, role, article, respond, text) => {
+  serveArticle(article, respond);
+  signInAs(role);
+  const user = renderApp(editAddress);
+  await titleField();
+
+  await save(user);
+
+  expect(
+    await screen.findByRole("heading", { name: "My Articles" }),
+  ).toBeInTheDocument();
+  const messages = document.querySelectorAll("[data-sonner-toast]");
+  expect(messages).toHaveLength(1);
+  expect(messages[0]).toHaveTextContent(text);
+});
+
+test("keeps the text and shows the API's message when the article changed meanwhile", async () => {
+  const message =
+    "This article changed while you were editing it. Load it again and retry.";
+  serveArticle(live, () => apiError(409, message));
+  signInAs("author");
+  const user = renderApp(editAddress);
+  await titleField();
+  await user.type(textField(), " More.");
+
+  await save(user);
+
+  expect(await screen.findAllByText(message)).toHaveLength(1);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled(),
+  );
+  expect(textField()).toHaveValue(`${live.markdown} More.`);
+  expect(textField()).toBeEnabled();
+});
+
+test("shows a waiting edit nowhere as published", async () => {
+  serveArticle(live, queue);
+  server.use(
+    http.get(apiUrl("/articles"), () => HttpResponse.json(listResponse([live]))),
+  );
+  signInAs("author");
+  const user = renderApp(editAddress);
+  await user.clear(await titleField());
+  await user.type(await titleField(), "Subgrid");
+
+  await save(user);
+
+  expect(await screen.findByText("CSS Grid")).toBeInTheDocument();
+  expect(screen.queryByText("Subgrid")).not.toBeInTheDocument();
+  await user.click(screen.getAllByRole("link", { name: /home/i })[0]);
+  expect(
+    await screen.findByRole("link", { name: "CSS Grid" }),
+  ).toHaveAttribute("href", "/articles/learn-css-grid");
+  expect(screen.queryByText("Subgrid")).not.toBeInTheDocument();
+});
+
+test("keeps the known slugs as they were while an edit waits", async () => {
+  serveArticle(live, queue);
+  const created = [];
+  server.use(
+    http.get(apiUrl("/articles/slugs"), () =>
+      HttpResponse.json([{ _id: live._id, slug: live.slug }]),
+    ),
+    http.get(apiUrl("/articles/tags"), () => HttpResponse.json(["css"])),
+    http.post(apiUrl("/articles"), async ({ request }) => {
+      created.push((await request.json()).slug);
+      return HttpResponse.json(draft, { status: 201 });
+    }),
+  );
+  signInAs("author");
+  const user = renderApp(editAddress);
+  await user.clear(await titleField());
+  await user.type(await titleField(), "Subgrid");
+  await save(user);
+
+  await user.click(await screen.findByRole("link", { name: "New Article" }));
+  await user.type(await titleField(), "Learn CSS Grid");
+  await user.type(
+    screen.getByPlaceholderText("Description"),
+    "Layouts without a framework",
+  );
+  await user.type(textField(), "Grid places items in rows and columns.");
+  await user.click(screen.getByPlaceholderText("#Tags"));
+  await user.click(await screen.findByRole("option", { name: "css" }));
+  await save(user);
+  expect(await screen.findByText(/slug already exists/i)).toBeInTheDocument();
+
+  await user.clear(await titleField());
+  await user.type(await titleField(), "Subgrid");
+  await save(user);
+  await waitFor(() => expect(created).toEqual(["subgrid"]));
+});
+
+const waitingRename = waiting({
+  title: "CSS Grid in Depth",
+  slug: "grid-in-depth",
+});
+
+test.each([
+  ["the waiting slug with the waiting title", null, "grid-in-depth"],
+  ["the live slug with the live title", "CSS Grid", "learn-css-grid"],
+  ["a new slug with a new title", "Subgrid", "subgrid"],
+])("saves %s", async (_case, newTitle, slug) => {
+  const saved = serveArticle({ ...live, pendingChanges: waitingRename }, queue);
+  server.use(
+    http.get(apiUrl("/articles/slugs"), () =>
+      HttpResponse.json([{ _id: live._id, slug: live.slug }]),
+    ),
+  );
+  signInAs("author");
+  const user = renderApp(editAddress);
+  await titleField();
+  if (newTitle) {
+    await user.clear(await titleField());
+    await user.type(await titleField(), newTitle);
+  }
+
+  await save(user);
+
+  await waitFor(() => expect(saved).toHaveLength(1));
+  expect(saved[0].slug).toBe(slug);
+});
+
+test("asks for another title when the waiting slug was taken meanwhile", async () => {
+  const saved = serveArticle({ ...live, pendingChanges: waitingRename }, queue);
+  server.use(
+    http.get(apiUrl("/articles/slugs"), () =>
+      HttpResponse.json([{ slug: live.slug }, { slug: "grid-in-depth" }]),
+    ),
+  );
+  signInAs("author");
+  const user = renderApp(editAddress);
+  await titleField();
+
+  await save(user);
+
+  expect(await screen.findByText(/slug already exists/i)).toBeInTheDocument();
+  expect(saved).toEqual([]);
+});
