@@ -150,6 +150,7 @@ export function ArticleProvider({ children }) {
       return data;
     } catch (error) {
       console.error("Article fetch failed", error);
+      throw error;
     }
   };
 
@@ -248,10 +249,10 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // ✅ Approve article (admin only)
-  const approveArticle = async (id) => {
+  // ✅ Approve the reviewed version of an article (admin only)
+  const approveArticle = async (id, revision) => {
     try {
-      const res = await api.post(`/articles/${id}/approve`);
+      const res = await api.post(`/articles/${id}/approve`, { revision });
       // Update local state
       setArticles(
         articles.map((article) =>

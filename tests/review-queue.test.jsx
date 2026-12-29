@@ -2,13 +2,17 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { renderApp, signInAs } from "./support/app";
-import { listResponse, makeListArticle } from "./support/data";
+import { listResponse, makeArticle, makeListArticle } from "./support/data";
 import { apiUrl, server } from "./support/server";
 
-const newArticle = makeListArticle({
+const pending = {
   status: "pending",
   publishedAt: null,
   submittedAt: "2025-10-18T10:00:00.000Z",
+};
+
+const newArticle = makeListArticle({
+  ...pending,
   reviewType: "new",
   revision: "2025-10-18T10:00:00.000Z",
 });
@@ -77,4 +81,68 @@ test("reports a queue that fails to load, and tries again", async () => {
 
   expect(await findItem(newArticle.title)).toBeInTheDocument();
   await waitFor(() => expect(retry).not.toBeInTheDocument());
+});
+
+const FULL_TEXT = "Node.js runs JavaScript on the server.";
+
+/** Answers requests for the new article's full version with `respond` */
+const serveNewArticle = (respond) =>
+  server.use(
+    http.get(apiUrl(`/articles/by-id/${newArticle._id}`), () => respond()),
+  );
+
+/** Records the bodies sent to `path`, and answers with `respond` */
+const recordPosts = (path, respond) => {
+  const bodies = [];
+  server.use(
+    http.post(apiUrl(path), async ({ request }) => {
+      bodies.push(await request.json());
+      return respond();
+    }),
+  );
+  return bodies;
+};
+
+const openItem = async (user, title) =>
+  user.click(
+    within(await findItem(title)).getByRole("link", { name: /review/i }),
+  );
+
+const queryDecisions = () =>
+  screen.queryAllByRole("button", { name: /^(approve|reject)/i });
+
+test("approves the version that was read", async () => {
+  signInAs("admin");
+  let waiting = [newArticle, changedArticle];
+  serveQueue(() => HttpResponse.json(listResponse(waiting)));
+  let showText;
+  const textRequested = new Promise((resolve) => (showText = resolve));
+  serveNewArticle(() => textRequested);
+  const approvals = recordPosts(`/articles/${newArticle._id}/approve`, () => {
+    waiting = [changedArticle];
+    return HttpResponse.json({
+      message: "Article approved successfully",
+      article: makeArticle(),
+    });
+  });
+  const user = renderApp("/admin/review-queue");
+
+  await openItem(user, newArticle.title);
+  expect(await screen.findByText(/loading the article/i)).toBeInTheDocument();
+  expect(queryDecisions()).toEqual([]);
+  showText(HttpResponse.json(makeArticle(pending)));
+
+  expect(await screen.findByText(FULL_TEXT)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Approve" }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Approve",
+    }),
+  );
+
+  expect(await findItem(changedArticle.title)).toBeInTheDocument();
+  expect(
+    screen.queryByRole("article", { name: newArticle.title }),
+  ).not.toBeInTheDocument();
+  expect(approvals).toEqual([{ revision: "2025-10-18T10:00:00.000Z" }]);
 });

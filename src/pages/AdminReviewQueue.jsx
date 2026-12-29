@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useArticles } from "../hooks/useArticles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
-import { CircleAlert, FileText, User, Calendar } from "lucide-react";
+import ReviewItem from "../components/admin/ReviewItem";
+import { CircleAlert, Eye, FileText, User, Calendar } from "lucide-react";
 
 const REVIEW_TYPE_LABELS = { new: "New article", changes: "Change" };
 
@@ -11,10 +13,15 @@ const REVIEW_TYPE_LABELS = { new: "New article", changes: "Change" };
 const getSubmittedAt = (item) =>
   item.pendingChanges?.submittedAt ?? item.submittedAt;
 
+/** Changes to published articles have no review view yet, see ReviewItem */
+const isReviewable = (item) => item.reviewType === "new";
+
 export default function AdminReviewQueue() {
   const { getPendingArticles } = useArticles();
   const [queue, setQueue] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openId = searchParams.get("article");
 
   const fetchPendingArticles = async () => {
     setLoading(true);
@@ -62,6 +69,22 @@ export default function AdminReviewQueue() {
   }
 
   const { items, totalItems } = queue;
+  const openItem = items.find((item) => item._id === openId);
+
+  // Rendered only once the queue has loaded, so that the text it loads is
+  // never older than the item's revision
+  if (openItem && isReviewable(openItem)) {
+    return (
+      <ReviewItem
+        key={openItem._id}
+        item={openItem}
+        onDecided={() => {
+          setSearchParams({}, { replace: true });
+          fetchPendingArticles();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="container mx-auto px-4 py-8 space-y-6">
@@ -178,6 +201,20 @@ export default function AdminReviewQueue() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Decisions are only offered in the opened item */}
+                  {isReviewable(article) ? (
+                    <Button asChild size="sm">
+                      <Link to={`?article=${article._id}`}>
+                        <Eye className="mr-2 h-4 w-4" />
+                        Review
+                      </Link>
+                    </Button>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Changes to published articles can't be reviewed here yet.
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </Card>

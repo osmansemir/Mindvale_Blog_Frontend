@@ -21,9 +21,17 @@ import { toast } from "sonner";
  * @param {Object} props
  * @param {string} props.articleId - Article ID
  * @param {string} props.articleTitle - Article title (for confirmation dialog)
+ * @param {string} props.revision - Revision of the version that was read
  * @param {Function} props.onSuccess - Callback after successful approval
+ * @param {Function} props.onError - Callback with the error of a failed approval
  */
-export default function ApproveButton({ articleId, articleTitle, onSuccess }) {
+export default function ApproveButton({
+  articleId,
+  articleTitle,
+  revision,
+  onSuccess,
+  onError,
+}) {
   const { approveArticle } = useArticles();
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
@@ -32,7 +40,7 @@ export default function ApproveButton({ articleId, articleTitle, onSuccess }) {
     setIsLoading(true);
 
     try {
-      await approveArticle(articleId);
+      await approveArticle(articleId, revision);
 
       toast.success(`Article "${articleTitle}" has been approved successfully!`);
 
@@ -45,6 +53,7 @@ export default function ApproveButton({ articleId, articleTitle, onSuccess }) {
     } catch (error) {
       console.error("Failed to approve article:", error);
       // Error toast is handled by axios interceptor
+      onError?.(error);
     } finally {
       setIsLoading(false);
     }
