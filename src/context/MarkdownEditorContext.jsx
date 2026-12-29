@@ -25,24 +25,34 @@ const articleSchema = z.object({
 export function MarkdownEditorProvider({ children }) {
   const { id } = useParams();
   const { getArticleById } = useArticles();
-  const [inEditingMode, setInEditingMode] = useState(false);
-  const [initialSlug, setInitialSlug] = useState("");
+  const inEditingMode = Boolean(id);
+  const [initialArticle, setInitialArticle] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   // Load article if editing
   useEffect(() => {
     if (!id) return;
+    let ignore = false;
     const fetchArticle = async () => {
+      setInitialArticle(null);
+      setLoadFailed(false);
       try {
         const article = await getArticleById(id);
-        if (article) reset(article);
-        setInEditingMode(true);
-        setInitialSlug(article.slug);
-      } catch (err) {
-        console.error("Error loading article:", err);
+        if (ignore) return;
+        reset(article);
+        setInitialArticle(article);
+      } catch {
+        if (!ignore) setLoadFailed(true);
       }
     };
     fetchArticle();
-  }, [id]); // eslint-disable-line
+    return () => {
+      ignore = true;
+    };
+  }, [id, loadAttempt]); // eslint-disable-line
+
+  const retryLoading = () => setLoadAttempt((attempt) => attempt + 1);
 
   const {
     register,
@@ -51,6 +61,7 @@ export function MarkdownEditorProvider({ children }) {
     watch,
     control,
     reset,
+    setError,
   } = useForm({
     resolver: zodResolver(articleSchema),
     defaultValues: {
@@ -67,14 +78,18 @@ export function MarkdownEditorProvider({ children }) {
     register,
     handleSubmit,
     reset,
+    setError,
     watch,
     id,
     errors,
     isSubmitting,
     markdownValue,
     control,
-    initialSlug,
+    initialArticle,
     inEditingMode,
+    isReady: !inEditingMode || initialArticle !== null,
+    loadFailed,
+    retryLoading,
   };
 
   return (

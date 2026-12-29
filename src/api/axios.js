@@ -4,6 +4,11 @@ import { toast } from "sonner";
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "https://mindvale-api.onrender.com/api";
 
+// Leaving the editor after a failed save would lose the text
+const isSavingInEditor = (config) =>
+  ["post", "put"].includes(config?.method) &&
+  /^\/articles\/(new|edit\/)/.test(window.location.pathname);
+
 const api = axios.create({
   baseURL: API_URL, //  backend URL
 });
@@ -65,11 +70,18 @@ api.interceptors.response.use(
             console.error("Unauthorized: Invalid or expired token");
           }
 
-          toast.error("Session expired. Please Sign In again.");
-
           // Clear token and redirect to login
           localStorage.removeItem("token");
           delete api.defaults.headers.common["Authorization"];
+
+          if (isSavingInEditor(error.config)) {
+            toast.error(
+              "Session expired. Sign in again in another tab, then save here.",
+              { duration: Infinity, closeButton: true },
+            );
+            break;
+          }
+          toast.error("Session expired. Please Sign In again.");
 
           // Redirect to login page if not already there
           if (

@@ -22,6 +22,15 @@ Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.setPointerCapture ??= () => {};
 Element.prototype.releasePointerCapture ??= () => {};
 
+// jsdom has no layout, so every click would hit the editor's resize handle,
+// which then keeps the clicked field from getting the focus
+const getBoundingClientRect = Element.prototype.getBoundingClientRect;
+Element.prototype.getBoundingClientRect = function () {
+  return this.hasAttribute("data-panel-resize-handle-id")
+    ? new DOMRect(-1000, -1000, 1, 1)
+    : getBoundingClientRect.call(this);
+};
+
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 
 afterEach(async () => {

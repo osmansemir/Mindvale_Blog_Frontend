@@ -15,7 +15,7 @@ import { Pen, Trash2, FileText, AlertCircle } from "lucide-react";
 import ConfirmActionDialog from "../components/article/ConfirmActionDialog";
 
 export default function MyArticles() {
-  const { getMyArticles, deleteArticle } = useArticles();
+  const { getMyArticles, deleteArticle, setSlugs } = useArticles();
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
@@ -37,13 +37,15 @@ export default function MyArticles() {
     fetchArticles();
   }, [filter]);
 
-  const handleDelete = async (id) => {
+  const handleDelete = async ({ _id, slug }) => {
     try {
-      await deleteArticle(id);
+      await deleteArticle(_id);
+      setSlugs((current) => current.filter((known) => known !== slug));
+      setArticles((current) => current.filter((article) => article._id !== _id));
       // Refresh the list
       fetchArticles();
-    } catch (error) {
-      console.error("Failed to delete article:", error);
+    } catch {
+      // The HTTP client already showed why. The article stays in the list.
     }
   };
 
@@ -216,7 +218,7 @@ export default function MyArticles() {
 
                     {/* Delete Button */}
                     <ConfirmActionDialog
-                      onConfirm={() => handleDelete(article._id)}
+                      onConfirm={() => handleDelete(article)}
                       title="Delete Article"
                       description="Are you sure you want to delete this article? This action cannot be undone."
                       action="Delete"

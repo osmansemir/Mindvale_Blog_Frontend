@@ -17,11 +17,6 @@ export function ConfirmActionDialog({
   title = "Are you absolutely sure?",
   description = "This action cannot be undone.",
 }) {
-  const handleConfirm = (e) => {
-    e.preventDefault();
-    onConfirm();
-  };
-
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
@@ -32,7 +27,7 @@ export function ConfirmActionDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleConfirm}>
+          <AlertDialogAction onClick={() => onConfirm()}>
             {action}
           </AlertDialogAction>
         </AlertDialogFooter>
