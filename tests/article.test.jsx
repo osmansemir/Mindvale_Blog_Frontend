@@ -224,7 +224,13 @@ test.each(["user", "admin"])(
 
     renderApp("/articles/getting-started-with-nodejs");
 
-    expect(await screen.findByText("Former author")).toBeInTheDocument();
+    const name = await screen.findByRole("heading", { name: "Former author" });
+    // Nothing but the name: no empty role badge, no email, no link
+    expect(name.parentElement).toHaveTextContent(/^Former author$/);
+    expect(name.parentElement.children).toHaveLength(1);
+    expect(
+      screen.queryByRole("link", { name: /former author/i }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText("Node.js runs JavaScript on the server."),
     ).toBeInTheDocument();

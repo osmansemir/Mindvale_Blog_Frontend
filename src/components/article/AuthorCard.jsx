@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
  * AuthorCard - Display author information
  *
  * @param {Object} props
- * @param {Object} props.author - Author object with name, email, role
+ * @param {Object} props.author - Author object with name, email, role. A
+ *   former author, whose account was deleted, only has a name.
  */
 export default function AuthorCard({ author }) {
   const { user } = useAuth();
@@ -51,7 +52,7 @@ export default function AuthorCard({ author }) {
           <div className="flex-1 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-lg font-semibold">{author.name}</h3>
-              {user?.role === "admin" && (
+              {user?.role === "admin" && author.role && (
                 <Badge variant={getRoleBadgeVariant(author.role)}>
                   <Shield className="h-3 w-3 mr-1" />
                   {author.role}
