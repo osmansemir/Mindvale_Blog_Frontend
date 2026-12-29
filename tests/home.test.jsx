@@ -1,0 +1,173 @@
+import { screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { expect, test } from "vitest";
+import { renderApp, signInAs } from "./support/app";
+import { listResponse, makeListArticle } from "./support/data";
+import { apiUrl, server } from "./support/server";
+
+test("shows the title and description of each article", async () => {
+  server.use(
+    http.get(apiUrl("/articles"), () =>
+      HttpResponse.json(
+        listResponse([
+          makeListArticle(),
+          makeListArticle({
+            _id: "507f1f77bcf86cd799439012",
+            title: "CSS Grid by Example",
+            slug: "css-grid-by-example",
+            description: "Layouts without a framework",
+            author: { name: "Former author" },
+          }),
+        ]),
+      ),
+    ),
+  );
+
+  renderApp("/");
+
+  expect(
+    await screen.findByRole("link", { name: "Getting Started with Node.js" }),
+  ).toHaveAttribute("href", "/articles/getting-started-with-nodejs");
+  expect(
+    screen.getByText("A comprehensive guide to Node.js"),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "CSS Grid by Example" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Layouts without a framework")).toBeInTheDocument();
+});
+
+/** Answers list requests with what `respond` returns for their query */
+const serveArticles = (respond) =>
+  server.use(
+    http.get(apiUrl("/articles"), ({ request }) =>
+      HttpResponse.json(respond(new URL(request.url).searchParams)),
+    ),
+  );
+
+const nodeArticle = makeListArticle({ featured: true });
+const cssArticle = makeListArticle({
+  _id: "507f1f77bcf86cd799439012",
+  title: "CSS Grid by Example",
+  slug: "css-grid-by-example",
+  description: "Layouts without a framework",
+  tags: ["css"],
+});
+
+/** Waits until the list shows exactly these articles, in this order */
+const expectArticles = (...articles) =>
+  waitFor(() =>
+    expect(
+      screen
+        .queryAllByRole("link", { name: "Read more" })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(articles.map((article) => `/articles/${article.slug}`)),
+  );
+
+test("searches the articles", async () => {
+  serveArticles((query) =>
+    listResponse(
+      query.get("search") === "grid" ? [cssArticle] : [nodeArticle, cssArticle],
+    ),
+  );
+  const user = renderApp("/");
+  await expectArticles(nodeArticle, cssArticle);
+
+  await user.type(screen.getByPlaceholderText(/search articles/i), "grid");
+
+  await expectArticles(cssArticle);
+  expect(screen.getByText("Found 1 result")).toBeInTheDocument();
+});
+
+test("filters the articles by tag", async () => {
+  server.use(
+    http.get(apiUrl("/articles/tags"), () =>
+      HttpResponse.json(["nodejs", "css"]),
+    ),
+  );
+  serveArticles((query) =>
+    listResponse(
+      query.get("tags") === "css" ? [cssArticle] : [nodeArticle, cssArticle],
+    ),
+  );
+  const user = renderApp("/");
+  await expectArticles(nodeArticle, cssArticle);
+
+  await user.click(await screen.findByText("css"));
+
+  await expectArticles(cssArticle);
+});
+
+test("shows only featured articles", async () => {
+  serveArticles((query) =>
+    listResponse(
+      query.get("featured") === "true"
+        ? [nodeArticle]
+        : [nodeArticle, cssArticle],
+    ),
+  );
+  const user = renderApp("/");
+  await expectArticles(nodeArticle, cssArticle);
+
+  await user.click(screen.getByRole("button", { name: /filters/i }));
+  await user.click(
+    await screen.findByRole("checkbox", { name: /only featured/i }),
+  );
+
+  await expectArticles(nodeArticle);
+});
+
+test("lets an admin filter by status", async () => {
+  signInAs("admin");
+  const draft = makeListArticle({
+    title: "Unfinished Thoughts",
+    slug: "unfinished-thoughts",
+    status: "draft",
+    publishedAt: null,
+  });
+  serveArticles((query) =>
+    listResponse(query.get("status") === "draft" ? [draft] : [cssArticle]),
+  );
+  const user = renderApp("/");
+  await expectArticles(cssArticle);
+
+  await user.click(screen.getByRole("button", { name: /filters/i }));
+  await user.click(await screen.findByRole("combobox", { name: "Status" }));
+  await user.click(await screen.findByRole("option", { name: "Draft" }));
+
+  await expectArticles(draft);
+});
+
+test("sorts the articles by title", async () => {
+  serveArticles((query) =>
+    listResponse(
+      query.get("sortBy") === "title" && query.get("order") === "asc"
+        ? [cssArticle, nodeArticle]
+        : [nodeArticle, cssArticle],
+    ),
+  );
+  const user = renderApp("/");
+  await expectArticles(nodeArticle, cssArticle);
+
+  await user.click(screen.getByRole("combobox"));
+  await user.click(await screen.findByRole("option", { name: "Title A-Z" }));
+
+  await expectArticles(cssArticle, nodeArticle);
+});
+
+test("moves through the pages", async () => {
+  serveArticles((query) => {
+    const page = Number(query.get("page"));
+    return listResponse([page === 2 ? cssArticle : nodeArticle], {
+      page,
+      totalItems: 11,
+    });
+  });
+  const user = renderApp("/");
+  await expectArticles(nodeArticle);
+
+  await user.click(screen.getByRole("button", { name: "Next" }));
+
+  await expectArticles(cssArticle);
+  expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+});

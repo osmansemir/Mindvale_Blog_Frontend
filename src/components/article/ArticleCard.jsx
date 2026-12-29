@@ -1,6 +1,5 @@
 import {
   Item,
-  ItemContent,
   ItemDescription,
   ItemFooter,
   ItemHeader,
@@ -8,7 +7,6 @@ import {
 } from "../ui/item";
 import { Link } from "react-router-dom";
 import ArticleActions from "./ArticleActions";
-import ArticleExcerpt from "./ArticleExcerpt";
 
 function ArticleCard({ article, isAdmin }) {
   return (
@@ -19,9 +17,6 @@ function ArticleCard({ article, isAdmin }) {
         </ItemTitle>
         <ItemDescription>{article.description}</ItemDescription>
       </ItemHeader>
-      <ItemContent>
-        <ArticleExcerpt markdown={article.markdown} maxLength={300} />
-      </ItemContent>
       {isAdmin && <ArticleActions id={article._id} />}
       <ItemFooter>
         <Link to={`/articles/${article.slug}`}>Read more</Link>
