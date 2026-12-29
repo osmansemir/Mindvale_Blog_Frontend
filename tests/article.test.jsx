@@ -43,6 +43,62 @@ test("shows not found for an article that doesn't exist", async () => {
 });
 
 test.each([
+  ["capital letters", "/articles/Getting-Started-With-Nodejs"],
+  ["a double hyphen", "/articles/getting--started"],
+  ["a trailing hyphen", "/articles/getting-started-"],
+  ["a space", "/articles/getting%20started"],
+  ["the API's list of slugs", "/articles/slugs"],
+  ["the API's list of tags", "/articles/tags"],
+  ["another reserved word", "/articles/by-id"],
+])(
+  "shows not found for an address with %s, without asking the API",
+  async (_, path) => {
+    const requested = vi.fn(() => HttpResponse.json(makeArticle()));
+    server.use(http.get(apiUrl("/articles/:slug"), requested));
+
+    renderApp(path);
+
+    expect(await screen.findByText("404 - Not Found")).toBeInTheDocument();
+    // Let any request the page would make go out
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(requested).not.toHaveBeenCalled();
+    expect(screen.queryByText(/min read/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Try again" }),
+    ).not.toBeInTheDocument();
+  },
+);
+
+test("shows not found when the API refuses the address as a slug", async () => {
+  server.use(
+    http.get(apiUrl("/articles/getting-started-with-nodejs"), () =>
+      apiError(400, "Invalid request parameters"),
+    ),
+  );
+
+  renderApp("/articles/getting-started-with-nodejs");
+
+  expect(await screen.findByText("404 - Not Found")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Try again" }),
+  ).not.toBeInTheDocument();
+  expect(document.querySelector("[data-sonner-toast]")).toBeNull();
+});
+
+test("shows not found when the API answers with something other than an article", async () => {
+  server.use(
+    http.get(apiUrl("/articles/getting-started-with-nodejs"), () =>
+      HttpResponse.json(["getting-started-with-nodejs"]),
+    ),
+  );
+
+  renderApp("/articles/getting-started-with-nodejs");
+
+  expect(await screen.findByText("404 - Not Found")).toBeInTheDocument();
+  expect(screen.queryByText(/min read/)).not.toBeInTheDocument();
+});
+
+test.each([
   {
     failure: "a server error",
     respond: () =>

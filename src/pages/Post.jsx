@@ -18,9 +18,21 @@ import { useParams } from "react-router-dom";
 import NotFound from "./NotFound";
 import { usePageLabel } from "../hooks/useBreadcrumb";
 import { withoutRepeatedTitle } from "../lib/markdown";
+import { isArticleSlug } from "../lib/slug";
+
+/** Whether the API's answer is an article, and not one of its lists */
+const isArticle = (data) =>
+  data !== null &&
+  typeof data === "object" &&
+  !Array.isArray(data) &&
+  typeof data.title === "string";
 
 function Post() {
   const { slug } = useParams();
+
+  // An address that can't be an article's isn't sent to the API, which would
+  // refuse it (400) or answer with a list (/articles/slugs, /articles/tags)
+  if (!isArticleSlug(slug)) return <NotFound />;
 
   // The key starts every article afresh, so a late response for the previous
   // one has nowhere to go
@@ -31,10 +43,14 @@ function ArticlePage({ slug }) {
   const { getArticleBySlug } = useArticles();
   const [article, setArticle] = useState(null);
   const [error, setError] = useState(null);
+  const [missing, setMissing] = useState(false);
 
   const loadArticle = useCallback(() => {
     setError(null);
-    getArticleBySlug(slug).then(setArticle, setError);
+    getArticleBySlug(slug).then((data) => {
+      if (isArticle(data)) setArticle(data);
+      else setMissing(true);
+    }, setError);
   }, [slug, getArticleBySlug]);
 
   useEffect(loadArticle, [loadArticle]);
@@ -50,7 +66,9 @@ function ArticlePage({ slug }) {
     };
   }, [article?.title]);
 
-  if (error?.response?.status === 404) return <NotFound />;
+  // 400 means the API doesn't take the address as a slug, so no article has it
+  const status = error?.response?.status;
+  if (missing || status === 404 || status === 400) return <NotFound />;
   if (error) return <LoadError error={error} onRetry={loadArticle} />;
   if (!article) return <PageSpinner message="Loading article..." />;
 
