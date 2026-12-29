@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useCallback, useState, useEffect } from "react";
 import api from "../api/axios";
 
 // eslint-disable-next-line
@@ -138,9 +138,11 @@ export function ArticleProvider({ children }) {
     }
   };
 
-  // 🔍 Get single article by slug
-  const getArticleBySlug = (slug) =>
-    articles.find((article) => article.slug === slug);
+  // 🔍 Get single article by slug, with its full text
+  const getArticleBySlug = useCallback(async (slug) => {
+    const res = await api.get(`/articles/${encodeURIComponent(slug)}`);
+    return res.data;
+  }, []);
 
   // 🔍 Get single article by id
   const getArticleById = async (id) => {

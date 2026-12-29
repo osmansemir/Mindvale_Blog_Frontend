@@ -1,22 +1,29 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import MarkdownDisplay from "../components/article/MarkdownDisplay";
 import ArticleMetadata from "../components/article/ArticleMetadata";
 import AuthorCard from "../components/article/AuthorCard";
 import RelatedArticles from "../components/article/RelatedArticles";
+import { PageSpinner } from "../components/ui/spinner";
 import { useArticles } from "../hooks/useArticles";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 function Post() {
-  const { getArticleBySlug } = useArticles();
   const { slug } = useParams();
-  const article = getArticleBySlug(slug);
-  const navigate = useNavigate();
+
+  // The key starts every article afresh, so a late response for the previous
+  // one has nowhere to go
+  return <ArticlePage key={slug} slug={slug} />;
+}
+
+function ArticlePage({ slug }) {
+  const { getArticleBySlug } = useArticles();
+  const [article, setArticle] = useState(null);
 
   useEffect(() => {
-    if (!article) navigate("/404", { replace: true });
-  });
+    getArticleBySlug(slug).then(setArticle);
+  }, [slug, getArticleBySlug]);
 
-  if (!article) return <div>Article not found!</div>;
+  if (!article) return <PageSpinner message="Loading article..." />;
 
   return (
     <main className=" pt-8 pb-6 lg:pt-16 lg:pb-24 p-5 sm:p-16 antialiased overflow-y-auto">
