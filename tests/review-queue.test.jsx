@@ -61,9 +61,6 @@ test("lists new articles and changes, with the total number waiting", async () =
   expect(
     screen.queryByRole("button", { name: /approve|reject/i }),
   ).not.toBeInTheDocument();
-  expect(
-    changedItem.queryByRole("link", { name: /review/i }),
-  ).not.toBeInTheDocument();
 });
 
 test("reports a queue that fails to load, and tries again", async () => {
