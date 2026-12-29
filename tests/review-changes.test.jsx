@@ -322,3 +322,24 @@ test.each([
     expect(screen.getByText("Nothing to review")).toBeInTheDocument();
   },
 );
+
+test.each([
+  ["its proposed language", { language: "tr" }, "tr"],
+  ["the article's language", {}, "en"],
+])("marks the proposed text with %s", async (_, otherChanges, language) => {
+  signInAs("admin");
+  const changes = { ...textChange, ...otherChanges };
+  serveQueue(() => [makeItem(changes)]);
+  serveArticle(() => makeChangedArticle(changes));
+  const user = renderApp("/admin/review-queue");
+
+  await openChanges(user);
+
+  const text = getVersions("Text");
+  expect(
+    within(text.current).getByText(LIVE_TEXT).closest("[lang]"),
+  ).toHaveAttribute("lang", "en");
+  expect(
+    within(text.proposed).getByText(PROPOSED_TEXT).closest("[lang]"),
+  ).toHaveAttribute("lang", language);
+});

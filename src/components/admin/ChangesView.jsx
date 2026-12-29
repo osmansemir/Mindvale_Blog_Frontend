@@ -16,7 +16,9 @@ const FIELDS = [
   {
     name: "markdown",
     label: "Text",
-    render: (markdown) => <MarkdownDisplay markdown={markdown} />,
+    render: (markdown, { language }) => (
+      <MarkdownDisplay markdown={markdown} language={language} />
+    ),
   },
 ];
 
@@ -29,6 +31,7 @@ const FIELDS = [
  */
 export default function ChangesView({ article }) {
   const { changes } = article.pendingChanges;
+  const proposed = { ...article, ...changes };
 
   return (
     <>
@@ -55,7 +58,7 @@ export default function ChangesView({ article }) {
           </h2>
           <div className="grid gap-4 md:grid-cols-2">
             <Version label="Current" field={field} values={article} />
-            <Version label="Proposed" field={field} values={changes} />
+            <Version label="Proposed" field={field} values={proposed} />
           </div>
         </section>
       ))}
@@ -74,7 +77,7 @@ function Version({ label, field: { name, render }, values }) {
       className="min-w-0 rounded-md border p-4 space-y-2 break-words"
     >
       <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <div>{(render ? render(value) : value) ?? "None"}</div>
+      <div>{(render ? render(value, values) : value) ?? "None"}</div>
     </div>
   );
 }
